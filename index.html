@@ -263,9 +263,26 @@ tr.is-done .view-line{display:flex;align-items:baseline;justify-content:space-be
 .view-line .view-name{flex:1 1 140px;min-width:0}
 .view-meta{display:flex;align-items:baseline;gap:14px;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted)}
 .view-meta .view-value{color:var(--ink);font-size:15px}
+
+html.bb-auth-locked,html.bb-auth-locked body{overflow:hidden}
+html.bb-auth-locked body>.wrap{visibility:hidden}
+#bb-auth-gate{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:24px;background:#f4f5f7}
+.bb-auth-card{width:min(420px,100%);padding:34px;background:#fff;border:1px solid #e2e5e9;border-radius:20px;box-shadow:0 24px 70px #172b4d18}
+.bb-auth-eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;color:#687180}
+.bb-auth-card h1{margin:12px 0 8px;color:#20242b;font-size:30px;line-height:1.15}
+.bb-auth-card p{margin:0 0 24px;color:#687180}
+.bb-auth-card label{display:block;margin-bottom:7px;font-size:13px;font-weight:700;color:#20242b}
+.bb-auth-card input{width:100%;height:48px;padding:0 14px;border:1px solid #cfd5dc;border-radius:10px;font:inherit;outline:none}
+.bb-auth-card input:focus{border-color:#243b53;box-shadow:0 0 0 3px #243b5320}
+.bb-auth-card button{width:100%;margin-top:14px;min-height:48px;border-radius:10px}
+.bb-auth-card button:disabled{opacity:.65;cursor:wait}
+.bb-auth-message{min-height:20px;margin-top:12px;color:#a32626;font-size:13px}
+@media(max-width:480px){.bb-auth-card{padding:26px 22px}.bb-auth-card h1{font-size:26px}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="/brickbybrick-enhancements.css">
+  <script src="/brickbybrick-auth.js"></script>
 </head>
 <body>
 <div class="wrap">

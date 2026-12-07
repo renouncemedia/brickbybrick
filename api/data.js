@@ -1,14 +1,15 @@
 // Vercel serverless function: armazenamento do estado partilhado do orçamento.
 // Configure SUPABASE_URL e SUPABASE_SECRET_KEY nas variáveis de ambiente do Vercel.
+const { isAuthenticated } = require('../lib/auth');
 const TABLE = 'orcamento_partilhado';
 const BACKUP_TABLE = 'orcamento_historico';
 const BACKUP_MIN_INTERVAL_MS = 5 * 60 * 1000;
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(204).end();
+  if (!isAuthenticated(req)) return res.status(401).json({ error: 'Autenticação necessária' });
   if (!['GET', 'PUT'].includes(req.method)) {
     res.setHeader('Allow', 'GET, PUT, OPTIONS');
     return res.status(405).json({ error: 'Método não permitido' });
