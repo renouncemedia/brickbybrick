@@ -26,7 +26,7 @@
   function searchIndex(query){
     const q=query.trim().toLocaleLowerCase('pt-PT'); if(!q)return [];
     const results=[];
-    $$$('#furniture-rooms .room-furniture').forEach(room=>{
+    $$('#furniture-rooms .room-furniture').forEach(room=>{
       const roomName=$('.room-title',room)?.textContent.trim()||'Divisão';
       $$('tbody tr',room).forEach(row=>{
         const name=$('.furniture-name',row)?.value||'';
@@ -114,7 +114,7 @@
     });
 
     // As rubricas do orçamento da obra também aparecem aqui, sem alterar a seleção do orçamento.
-    $$$('.calc-table tbody tr').forEach(workRow=>{
+    $$('.calc-table tbody tr').forEach(workRow=>{
       const check=$('.item-check',workRow);if(!check)return;
       const label=Array.from(workRow.cells[0].childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ').trim()||workRow.cells[0].textContent.trim();
       if(!label)return;
@@ -137,7 +137,7 @@
       actualWrap.appendChild(actualInput);controls.append(status,estimateLabel,actualWrap);card.append(info,controls);list.appendChild(card);
     });
     const workCategory=$('#bb-purchase-work-category');
-    if(workCategory){const current=workCategory.value;workCategory.innerHTML='';$$$('.calc-table').forEach(table=>{const card=table.closest('.card');const title=$('.cardhead h3',card)?.textContent.trim()||'Obra';const option=document.createElement('option');option.value=title;option.textContent=title;workCategory.appendChild(option);});if(Array.from(workCategory.options).some(o=>o.value===current))workCategory.value=current;}
+    if(workCategory){const current=workCategory.value;workCategory.innerHTML='';$$('.calc-table').forEach(table=>{const card=table.closest('.card');const title=$('.cardhead h3',card)?.textContent.trim()||'Obra';const option=document.createElement('option');option.value=title;option.textContent=title;workCategory.appendChild(option);});if(Array.from(workCategory.options).some(o=>o.value===current))workCategory.value=current;}
 
     const set=(id,value)=>{const el=$('#'+id);if(el)el.textContent=euro(value);};
     set('bb-purchase-planned',planned);set('bb-purchase-paid',paid);set('bb-purchase-pending',pending);
@@ -147,7 +147,7 @@
   $('#bb-purchase-work-add')?.addEventListener('click',()=>{
     const category=$('#bb-purchase-work-category')?.value,name=($('#bb-purchase-work-name')?.value||'').trim();
     if(!category||!name){alert('Escolhe uma categoria e indica a despesa.');return;}
-    const table=$$$('.calc-table').find(t=>($('.cardhead h3',t.closest('.card'))?.textContent.trim()||'')===category);
+    const table=$$('.calc-table').find(t=>($('.cardhead h3',t.closest('.card'))?.textContent.trim()||'')===category);
     const template=table?.querySelector('tbody tr');if(!table||!template){alert('Não foi possível encontrar uma rubrica para esta categoria.');return;}
     const copy=template.cloneNode(true),check=$('.item-check',copy),value=$('.val-input',copy);
     if(check){check.checked=true;check.dataset.purchaseStatus='pending';check.dataset.actualPrice='';}
@@ -165,7 +165,7 @@
     const room=$$( '#furniture-rooms .room-furniture').find(r=>($('.room-title',r)?.textContent.trim()||'')===roomName),template=room?.querySelector('tbody tr');
     if(!room||!template){alert('Não foi possível encontrar um artigo-base nesta divisão.');return;}
     const copy=template.cloneNode(true);copy.classList.remove('is-done','unselected');if(copy.children[0])copy.children[0].colSpan=1;copy.dataset.actualPrice='';copy.dataset.image='';delete copy.dataset.bbEnhanced;
-    $$$('.view-val,.bb-photo-editor,.bb-incomplete',copy).forEach(el=>el.remove());
+    $$('.view-val,.bb-photo-editor,.bb-incomplete',copy).forEach(el=>el.remove());
     const nameField=$('.furniture-name',copy);if(nameField)nameField.value=name;const toggleButton=$('.toggle-furniture',copy);if(toggleButton){toggleButton.textContent='✓';toggleButton.title='Guardar móvel';}
     const check=$('.item-check-furn',copy);if(check)check.checked=true;
     $$('.component-name,.furniture-link',copy).forEach(el=>el.value='');$$('.component-price',copy).forEach(el=>el.value='0');$$('.component-qty',copy).forEach(el=>el.value='1');
@@ -199,7 +199,7 @@
     const min=minRaw===''?-Infinity:Number(minRaw),max=maxRaw===''?Infinity:Number(maxRaw);
     const sortMode=$('#bb-filter-sort')?.value||'';
     let shown=0,total=0;
-    $$$('#furniture-rooms .room-furniture').forEach(room=>{
+    $$('#furniture-rooms .room-furniture').forEach(room=>{
       const roomName=$('.room-title',room)?.textContent.trim()||'';
       let roomHas=false;
       $$( '.category-group',room).forEach(group=>{
@@ -373,7 +373,7 @@
     const target=$('#furniture-rooms');
     if(target){const observer=new MutationObserver(()=>{enhanceAllRows();renderDashboard();renderAnalysis();});observer.observe(target,{childList:true,subtree:true});const photoObserver=new MutationObserver(records=>records.forEach(record=>{const row=record.target;if(!row.matches('tr'))return;const url=safeUrl(row.dataset.image||'');const image=$('.bb-photo-editor img',row);const input=$('.bb-image-url',row);if(input&&document.activeElement!==input)input.value=url;if(image){if(url){image.src=url;image.hidden=false;}else{image.removeAttribute('src');image.hidden=true;}}if(row.classList.contains('is-done')){let preview=$('.bb-view-image',row);const line=$('.view-line',row);if(url&&line&&!preview){preview=document.createElement('img');preview.className='bb-view-image';preview.alt='';line.prepend(preview);}if(preview){preview.src=url;preview.hidden=!url;}}}));photoObserver.observe(target,{attributes:true,attributeFilter:['data-image'],subtree:true});}
     const status=$('#cloud-save-status');
-    if(status){const syncButtons=()=>{const ready=status.textContent.includes('sincronizados')||status.textContent.includes('Guardado online');$$$('#bb-export-backup,#bb-import-backup').forEach(b=>b.disabled=!ready);renderDashboard();renderAnalysis();refreshFilterOptions();applyFilters();renderHistory();};new MutationObserver(syncButtons).observe(status,{childList:true,characterData:true,subtree:true});syncButtons();}
+    if(status){const syncButtons=()=>{const ready=status.textContent.includes('sincronizados')||status.textContent.includes('Guardado online');$$('#bb-export-backup,#bb-import-backup').forEach(b=>b.disabled=!ready);renderDashboard();renderAnalysis();refreshFilterOptions();applyFilters();renderHistory();};new MutationObserver(syncButtons).observe(status,{childList:true,characterData:true,subtree:true});syncButtons();}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refreshAllWhenReady,{once:true});else refreshAllWhenReady();
   window.addEventListener('resize',()=>renderAnalysis());
