@@ -121,7 +121,7 @@
     if(!roomName||!name){alert('Escolhe uma divisão e indica o nome do artigo.');return;}
     const room=$('#furniture-rooms .room-furniture').find(r=>($('.room-title',r)?.textContent.trim()||'')===roomName),template=room?.querySelector('tbody tr');
     if(!room||!template){alert('Não foi possível encontrar um artigo-base nesta divisão.');return;}
-    const copy=template.cloneNode(true);copy.classList.remove('is-done','unselected');copy.dataset.actualPrice='';copy.dataset.image='';delete copy.dataset.bbEnhanced;
+    const copy=template.cloneNode(true);copy.classList.remove('is-done','unselected');if(copy.children[0])copy.children[0].colSpan=1;copy.dataset.actualPrice='';copy.dataset.image='';delete copy.dataset.bbEnhanced;
     $('.view-val,.bb-photo-editor,.bb-incomplete',copy).forEach(el=>el.remove());
     const nameField=$('.furniture-name',copy);if(nameField)nameField.value=name;const toggleButton=$('.toggle-furniture',copy);if(toggleButton){toggleButton.textContent='✓';toggleButton.title='Guardar móvel';}
     const check=$('.item-check-furn',copy);if(check)check.checked=true;
