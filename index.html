@@ -1376,6 +1376,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
   let lastSavedSnapshot = '';
   let historyLog = [];
   let purchaseWorkBudget = { estimate: 8000, status: 'pending', actualPrice: '' };
+  Object.defineProperty(window, '__bbPurchaseWorkBudget', { configurable: true, get: () => purchaseWorkBudget, set: value => { purchaseWorkBudget = value; } });
   let forceHistoryCapture = false;
 
   const statusEl = () => document.getElementById('cloud-save-status');
