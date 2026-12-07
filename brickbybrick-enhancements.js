@@ -92,14 +92,14 @@
     roomList.innerHTML='';let planned=0,paid=0,pending=0;
     sourceRooms.forEach(sourceRoom=>{
       const room=sourceRoom.cloneNode(true);
-      room.classList.remove('collapsed');
       $('.furniture-actions',room)?.remove();
-      $$('.furniture-table',room).forEach(table=>{
+      let sourceRowIndex=0;
+      $('.furniture-table',room).forEach(table=>{
         const head=$('thead tr',table);
         if(head){const statusHead=document.createElement('th');statusHead.textContent='Estado';const paidHead=document.createElement('th');paidHead.textContent='Pago (€)';head.append(statusHead,paidHead);}
-        $$('tbody tr',table).forEach((viewRow,index)=>{
-          const sourceRows=$$('tbody tr',sourceRoom);
-          const sourceRow=sourceRows[index];
+        $('tbody tr',table).forEach(viewRow=>{
+          const sourceRows=$('tbody tr',sourceRoom);
+          const sourceRow=sourceRows[sourceRowIndex++];
           if(!sourceRow){viewRow.remove();return;}
           const nameInput=$('.furniture-name',sourceRow),rawName=nameInput?.value||'';
           if(!rawName.trim()){viewRow.hidden=true;return;}
