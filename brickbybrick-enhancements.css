@@ -496,3 +496,28 @@ input,select,textarea{accent-color:var(--bb-sage)}
 .bb-purchase-actual{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--bb-muted);white-space:nowrap}
 .bb-purchase-actual input{width:105px;text-align:right}
 @media(max-width:700px){.bb-purchase-summary{grid-template-columns:1fr 1fr;gap:8px}.bb-purchase-summary>div:last-child{grid-column:1/-1}.bb-purchase-row{align-items:flex-start;flex-direction:column;gap:10px}.bb-purchase-controls{width:100%;justify-content:space-between;gap:8px}.bb-purchase-add{align-items:stretch}.bb-purchase-add strong{width:100%}.bb-purchase-add select,.bb-purchase-add input,.bb-purchase-add button{width:100%}}
+
+/* Compras: replica a estrutura visual de Móveis por divisão */
+#purchases-panel #bb-purchase-rooms{display:grid;gap:13px}
+#purchases-panel .room-furniture{background:#fff;border:1px solid #e1e5e1;border-radius:15px;box-shadow:0 7px 22px rgba(38,57,60,.04);overflow:hidden}
+#purchases-panel .room-furniture-head{min-height:76px;padding:17px 21px;background:#fff;cursor:pointer}
+#purchases-panel .room-furniture-head h3{font-size:17px;font-weight:720;color:#293f4c}
+#purchases-panel .room-furniture .furniture-body{padding:0 21px 19px}
+#purchases-panel .category-group{margin-top:8px;padding-top:12px;border-top:1px solid #edf0ec}
+#purchases-panel .category-header{padding:8px 10px;background:#edf2ed;border-radius:7px;color:#536c60;font-size:10px;letter-spacing:.13em}
+#purchases-panel .furniture-table{border-collapse:separate;border-spacing:0;min-width:850px}
+#purchases-panel .furniture-table th{font-size:9px;letter-spacing:.1em;color:#8a9493}
+#purchases-panel .furniture-table td{vertical-align:middle}
+#purchases-panel .bb-purchase-status-cell select{min-width:116px;max-width:145px;min-height:38px;border:1px solid #e3e9e3;border-radius:8px;padding:6px;background:#f7f8f6;font:inherit;font-size:12px}
+#purchases-panel .bb-purchase-paid-cell input{width:105px;min-height:38px;border:1px solid #e3e9e3;border-radius:8px;padding:6px 8px;background:#f7f8f6;text-align:right;font:inherit;font-size:12px}
+#purchases-panel .bb-purchase-work{margin-top:30px;padding-top:20px;border-top:1px solid #dfe5df}
+#purchases-panel .bb-purchase-work .bb-page-head{margin-bottom:14px}
+#purchases-panel .bb-purchase-work .bb-page-head h3{font-size:19px;color:#263f50;margin:0 0 5px}
+#purchases-panel .bb-purchase-row{background:#fff;border:1px solid #e3e9e4;border-radius:12px}
+@media(max-width:620px){
+ #purchases-panel .room-furniture-head{min-height:64px;padding:14px}
+ #purchases-panel .room-furniture .furniture-body{padding:0 12px 13px}
+ #purchases-panel .furniture-table{min-width:850px}
+ #purchases-panel .bb-purchase-summary{grid-template-columns:1fr 1fr}
+ #purchases-panel .bb-purchase-summary>div:last-child{grid-column:1/-1}
+}
