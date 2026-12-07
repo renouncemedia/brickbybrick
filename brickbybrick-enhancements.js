@@ -123,7 +123,7 @@
     if(!room||!template){alert('Não foi possível encontrar um artigo-base nesta divisão.');return;}
     const copy=template.cloneNode(true);copy.classList.remove('is-done','unselected');copy.dataset.actualPrice='';copy.dataset.image='';delete copy.dataset.bbEnhanced;
     $('.view-val,.bb-photo-editor,.bb-incomplete',copy).forEach(el=>el.remove());
-    const nameField=$('.furniture-name',copy);if(nameField)nameField.value=name;
+    const nameField=$('.furniture-name',copy);if(nameField)nameField.value=name;const toggleButton=$('.toggle-furniture',copy);if(toggleButton){toggleButton.textContent='✓';toggleButton.title='Guardar móvel';}
     const check=$('.item-check-furn',copy);if(check)check.checked=true;
     $('.component-name,.furniture-link',copy).forEach(el=>el.value='');$('.component-price',copy).forEach(el=>el.value='0');$('.component-qty',copy).forEach(el=>el.value='1');
     const qty=$('.furniture-qty',copy);if(qty)qty.value='1';
