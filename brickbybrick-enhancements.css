@@ -478,46 +478,50 @@ input,select,textarea{accent-color:var(--bb-sage)}
 #furniture-rooms .furniture-groups,#furniture-rooms .category-group{overflow-anchor:none}
 
 
-/* Tab Compras */
-.bb-purchase-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
-.bb-purchase-summary>div{background:#fff;border:1px solid var(--bb-line);border-radius:13px;padding:15px}
-.bb-purchase-summary small{display:block;color:var(--bb-muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:750}
-.bb-purchase-summary strong{display:block;margin-top:5px;font-size:clamp(19px,2.5vw,27px);color:var(--bb-navy);font-variant-numeric:tabular-nums}
-.bb-purchase-add{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#fff;border:1px solid var(--bb-line);border-radius:13px;padding:14px;margin:16px 0}
-.bb-purchase-add strong{margin-right:auto}
-.bb-purchase-add select,.bb-purchase-add input,.bb-purchase-controls select,.bb-purchase-actual input{min-height:39px;border:1px solid var(--bb-line);border-radius:8px;padding:7px 10px;background:#fff;color:var(--bb-ink);font:inherit}
-.bb-purchase-add input{min-width:190px;flex:1}
-.bb-purchase-row{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border:1px solid var(--bb-line);border-radius:12px;padding:13px 15px;margin:9px 0}
-.bb-purchase-info{display:flex;flex-direction:column;gap:3px;min-width:140px}
-.bb-purchase-info strong{font-size:14px}
-.bb-purchase-info small{color:var(--bb-muted);font-size:12px}
-.bb-purchase-controls{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
-.bb-purchase-estimate{font-size:12px;color:var(--bb-muted);white-space:nowrap}
-.bb-purchase-actual{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--bb-muted);white-space:nowrap}
-.bb-purchase-actual input{width:105px;text-align:right}
-@media(max-width:700px){.bb-purchase-summary{grid-template-columns:1fr 1fr;gap:8px}.bb-purchase-summary>div:last-child{grid-column:1/-1}.bb-purchase-row{align-items:flex-start;flex-direction:column;gap:10px}.bb-purchase-controls{width:100%;justify-content:space-between;gap:8px}.bb-purchase-add{align-items:stretch}.bb-purchase-add strong{width:100%}.bb-purchase-add select,.bb-purchase-add input,.bb-purchase-add button{width:100%}}
-
-/* Compras: replica a estrutura visual de Móveis por divisão */
+/* Tab Compras — vista própria, sem clonar controlos do orçamento */
+#purchases-panel .bb-purchase-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+#purchases-panel .bb-purchase-summary>div{background:#fff;border:1px solid #e3e9e4;border-radius:13px;padding:15px}
+#purchases-panel .bb-purchase-summary small{display:block;color:#718078;font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:750}
+#purchases-panel .bb-purchase-summary strong{display:block;margin-top:5px;font-size:clamp(19px,2.5vw,27px);color:#263f50;font-variant-numeric:tabular-nums}
+#purchases-panel .bb-purchase-add{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#fff;border:1px solid #e3e9e4;border-radius:13px;padding:14px;margin:16px 0}
+#purchases-panel .bb-purchase-add strong{margin-right:auto}
+#purchases-panel .bb-purchase-add select,#purchases-panel .bb-purchase-add input{min-height:39px;border:1px solid #dfe6df;border-radius:8px;padding:7px 10px;background:#fff;font:inherit}
+#purchases-panel .bb-purchase-add input{min-width:190px;flex:1}
 #purchases-panel #bb-purchase-rooms{display:grid;gap:13px}
-#purchases-panel .room-furniture{background:#fff;border:1px solid #e1e5e1;border-radius:15px;box-shadow:0 7px 22px rgba(38,57,60,.04);overflow:hidden}
-#purchases-panel .room-furniture-head{min-height:76px;padding:17px 21px;background:#fff;cursor:pointer}
-#purchases-panel .room-furniture-head h3{font-size:17px;font-weight:720;color:#293f4c}
-#purchases-panel .room-furniture .furniture-body{padding:0 21px 19px}
-#purchases-panel .category-group{margin-top:8px;padding-top:12px;border-top:1px solid #edf0ec}
-#purchases-panel .category-header{padding:8px 10px;background:#edf2ed;border-radius:7px;color:#536c60;font-size:10px;letter-spacing:.13em}
-#purchases-panel .furniture-table{border-collapse:separate;border-spacing:0;min-width:850px}
-#purchases-panel .furniture-table th{font-size:9px;letter-spacing:.1em;color:#8a9493}
-#purchases-panel .furniture-table td{vertical-align:middle}
-#purchases-panel .bb-purchase-status-cell select{min-width:116px;max-width:145px;min-height:38px;border:1px solid #e3e9e3;border-radius:8px;padding:6px;background:#f7f8f6;font:inherit;font-size:12px}
-#purchases-panel .bb-purchase-paid-cell input{width:105px;min-height:38px;border:1px solid #e3e9e3;border-radius:8px;padding:6px 8px;background:#f7f8f6;text-align:right;font:inherit;font-size:12px}
+#purchases-panel .bb-purchase-room{background:#fff;border:1px solid #e1e7e1;border-radius:15px;overflow:hidden;box-shadow:0 7px 22px rgba(38,57,60,.04)}
+#purchases-panel .bb-purchase-room-head{display:flex;align-items:center;gap:14px;width:100%;padding:17px 21px;background:#fff;color:#293f4c;text-align:left;border:0;border-radius:0}
+#purchases-panel .bb-purchase-room-head strong{font-size:17px}
+#purchases-panel .bb-purchase-room-head small{margin-left:auto;color:#7b8780;font-size:12px}
+#purchases-panel .bb-purchase-room-body{padding:0 20px 18px}
+#purchases-panel .bb-purchase-category{margin-top:8px;border-top:1px solid #edf0ec;padding-top:12px}
+#purchases-panel .bb-purchase-category-head{display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 11px;background:#edf2ed;color:#536c60;border:1px solid #e4ebe4;border-radius:7px;text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+#purchases-panel .bb-purchase-table-wrap{overflow-x:auto}
+#purchases-panel .bb-purchase-table{width:100%;min-width:690px;border-collapse:separate;border-spacing:0;margin-top:6px}
+#purchases-panel .bb-purchase-table th{padding:12px 10px;color:#85918a;font-size:10px;letter-spacing:.08em;text-transform:uppercase;text-align:left;border-bottom:1px solid #edf0ec}
+#purchases-panel .bb-purchase-table td{padding:10px;border-bottom:1px solid #edf0ec;vertical-align:middle}
+#purchases-panel .bb-purchase-item-cell{display:flex;align-items:center;gap:11px;min-width:220px;color:#293f48;font-weight:650}
+#purchases-panel .bb-purchase-thumb{width:42px;height:42px;object-fit:cover;border:1px solid #e3e9e4;border-radius:9px;flex:none}
+#purchases-panel .bb-purchase-estimate-cell{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:650}
+#purchases-panel .bb-purchase-status{min-width:125px;max-width:155px;min-height:38px;border:1px solid #dfe6df;border-radius:8px;padding:6px 9px;background:#f8faf8;color:#344b40;font:inherit;font-size:12px}
+#purchases-panel .bb-purchase-paid{width:125px;min-height:38px;border:1px solid #dfe6df;border-radius:8px;padding:6px 9px;background:#fff;text-align:right;font:inherit;font-size:13px}
 #purchases-panel .bb-purchase-work{margin-top:30px;padding-top:20px;border-top:1px solid #dfe5df}
 #purchases-panel .bb-purchase-work .bb-page-head{margin-bottom:14px}
 #purchases-panel .bb-purchase-work .bb-page-head h3{font-size:19px;color:#263f50;margin:0 0 5px}
-#purchases-panel .bb-purchase-row{background:#fff;border:1px solid #e3e9e4;border-radius:12px}
-@media(max-width:620px){
- #purchases-panel .room-furniture-head{min-height:64px;padding:14px}
- #purchases-panel .room-furniture .furniture-body{padding:0 12px 13px}
- #purchases-panel .furniture-table{min-width:850px}
- #purchases-panel .bb-purchase-summary{grid-template-columns:1fr 1fr}
+#purchases-panel .bb-purchase-row{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border:1px solid #e3e9e4;border-radius:12px;padding:13px 15px;margin:9px 0}
+#purchases-panel .bb-purchase-info{display:flex;flex-direction:column;gap:3px;min-width:140px}
+#purchases-panel .bb-purchase-info small{color:#7b8780;font-size:12px}
+#purchases-panel .bb-purchase-controls{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+#purchases-panel .bb-purchase-estimate{font-size:12px;color:#718078;white-space:nowrap}
+#purchases-panel .bb-purchase-actual{display:flex;align-items:center;gap:6px;font-size:12px;color:#718078;white-space:nowrap}
+#purchases-panel .bb-purchase-actual input{width:115px;min-height:38px;border:1px solid #dfe6df;border-radius:8px;padding:6px 9px;text-align:right;font:inherit}
+@media(max-width:700px){
+ #purchases-panel .bb-purchase-summary{grid-template-columns:1fr 1fr;gap:8px}
  #purchases-panel .bb-purchase-summary>div:last-child{grid-column:1/-1}
+ #purchases-panel .bb-purchase-room-head{padding:14px}
+ #purchases-panel .bb-purchase-room-body{padding:0 10px 12px}
+ #purchases-panel .bb-purchase-row{align-items:flex-start;flex-direction:column;gap:10px}
+ #purchases-panel .bb-purchase-controls{width:100%;justify-content:space-between;gap:8px}
+ #purchases-panel .bb-purchase-add{align-items:stretch}
+ #purchases-panel .bb-purchase-add strong{width:100%}
+ #purchases-panel .bb-purchase-add select,#purchases-panel .bb-purchase-add input,#purchases-panel .bb-purchase-add button{width:100%}
 }
