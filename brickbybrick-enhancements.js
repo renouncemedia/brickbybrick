@@ -78,7 +78,7 @@
   nav?.appendChild(purchasesButton);
   const purchasesPanel=document.createElement('section');
   purchasesPanel.id='purchases-panel';purchasesPanel.className='tab-panel';purchasesPanel.hidden=true;
-  purchasesPanel.innerHTML='<div class="bb-page-head"><div><h2>Compras</h2><p>Controla o que já foi comprado e regista o valor efetivamente pago.</p></div></div><div class="bb-purchase-summary"><div><small>Total previsto</small><strong id="bb-purchase-planned">—</strong></div><div><small>Total pago</small><strong id="bb-purchase-paid">—</strong></div><div><small>Por comprar</small><strong id="bb-purchase-pending">—</strong></div></div><div class="bb-purchase-add"><strong>Adicionar artigo</strong><select id="bb-purchase-room" aria-label="Divisão"></select><input id="bb-purchase-new-name" type="text" placeholder="Nome do novo artigo"><button type="button" id="bb-purchase-add-button">Adicionar</button></div><div id="bb-purchase-list"></div>';
+  purchasesPanel.innerHTML='<div class="bb-page-head"><div><h2>Compras</h2><p>Controla o que já foi comprado e regista o valor efetivamente pago.</p></div></div><div class="bb-purchase-summary"><div><small>Total previsto</small><strong id="bb-purchase-planned">—</strong></div><div><small>Total pago</small><strong id="bb-purchase-paid">—</strong></div><div><small>Por comprar</small><strong id="bb-purchase-pending">—</strong></div></div><div class="bb-purchase-add"><strong>Adicionar artigo</strong><select id="bb-purchase-room" aria-label="Divisão"></select><input id="bb-purchase-new-name" type="text" placeholder="Nome do novo artigo"><button type="button" id="bb-purchase-add-button">Adicionar</button></div><div class="bb-purchase-add"><strong>Adicionar despesa à obra</strong><select id="bb-purchase-work-category" aria-label="Categoria da obra"></select><input id="bb-purchase-work-name" type="text" placeholder="Nova despesa ou material"><button type="button" id="bb-purchase-work-add">Adicionar</button></div><div id="bb-purchase-list"></div>';
   nav?.insertAdjacentElement('afterend',purchasesPanel);
   purchasesButton.addEventListener('click',()=>activateTab('purchases-panel'));
   const purchasePrefix='[SUBSTITUÍDO] ';
@@ -112,10 +112,53 @@
       actualInput.addEventListener('change',()=>{row.dataset.actualPrice=actualInput.value;emitSave(nameInput);renderAnalysis();renderPurchases();});
       actualWrap.appendChild(actualInput);controls.append(status,estimateLabel,actualWrap);card.append(info,controls);list.appendChild(card);
     });
+
+    // As rubricas do orçamento da obra também aparecem aqui, sem alterar a seleção do orçamento.
+    $('.calc-table tbody tr').forEach(workRow=>{
+      const check=$('.item-check',workRow);if(!check)return;
+      const label=Array.from(workRow.cells[0].childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ').trim()||workRow.cells[0].textContent.trim();
+      if(!label)return;
+      const cardTitle=$('.cardhead h3',workRow.closest('.card'))?.textContent.trim()||'Obra';
+      const estimate=Number($('.val-input',workRow)?.value)||0;
+      const statusValue=check.dataset.purchaseStatus||'pending',actualRaw=check.dataset.actualPrice||'',actual=actualRaw===''?null:Number(actualRaw);
+      planned+=estimate;if(actual!==null&&Number.isFinite(actual))paid+=actual;if(statusValue==='pending')pending+=estimate;
+      const card=document.createElement('article');card.className='bb-purchase-row';
+      const info=document.createElement('div');info.className='bb-purchase-info';
+      const title=document.createElement('strong');title.textContent=label;
+      const meta=document.createElement('small');meta.textContent=cardTitle+' · Obra';info.append(title,meta);
+      const controls=document.createElement('div');controls.className='bb-purchase-controls';
+      const status=document.createElement('select');status.setAttribute('aria-label','Estado da compra');
+      [['pending','Por comprar'],['bought','Comprado'],['replaced','Substituído']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;status.appendChild(o);});status.value=statusValue;
+      status.addEventListener('change',()=>{check.dataset.purchaseStatus=status.value;check.dispatchEvent(new Event('change',{bubbles:true}));renderPurchases();});
+      const estimateLabel=document.createElement('span');estimateLabel.className='bb-purchase-estimate';estimateLabel.textContent='Previsto: '+euro(estimate);
+      const actualWrap=document.createElement('label');actualWrap.className='bb-purchase-actual';actualWrap.textContent='Pago (€)';
+      const actualInput=document.createElement('input');actualInput.type='number';actualInput.min='0';actualInput.step='0.01';actualInput.placeholder='—';actualInput.value=actual===null?'':String(actual);
+      actualInput.addEventListener('change',()=>{check.dataset.actualPrice=actualInput.value;check.dispatchEvent(new Event('change',{bubbles:true}));renderPurchases();});
+      actualWrap.appendChild(actualInput);controls.append(status,estimateLabel,actualWrap);card.append(info,controls);list.appendChild(card);
+    });
+    const workCategory=$('#bb-purchase-work-category');
+    if(workCategory){const current=workCategory.value;workCategory.innerHTML='';$('.calc-table').forEach(table=>{const card=table.closest('.card');const title=$('.cardhead h3',card)?.textContent.trim()||'Obra';const option=document.createElement('option');option.value=title;option.textContent=title;workCategory.appendChild(option);});if(Array.from(workCategory.options).some(o=>o.value===current))workCategory.value=current;}
+
     const set=(id,value)=>{const el=$('#'+id);if(el)el.textContent=euro(value);};
     set('bb-purchase-planned',planned);set('bb-purchase-paid',paid);set('bb-purchase-pending',pending);
     if(!list.children.length)list.innerHTML='<div class="bb-empty">Ainda não existem artigos registados.</div>';
   }
+
+  $('#bb-purchase-work-add')?.addEventListener('click',()=>{
+    const category=$('#bb-purchase-work-category')?.value,name=($('#bb-purchase-work-name')?.value||'').trim();
+    if(!category||!name){alert('Escolhe uma categoria e indica a despesa.');return;}
+    const table=$('.calc-table').find(t=>($('.cardhead h3',t.closest('.card'))?.textContent.trim()||'')===category);
+    const template=table?.querySelector('tbody tr');if(!table||!template){alert('Não foi possível encontrar uma rubrica para esta categoria.');return;}
+    const copy=template.cloneNode(true),check=$('.item-check',copy),value=$('.val-input',copy);
+    if(check){check.checked=true;check.dataset.purchaseStatus='pending';check.dataset.actualPrice='';}
+    if(value)value.value='0';
+    Array.from(copy.cells[0].childNodes).forEach(node=>{if(node.nodeType===3)node.textContent=' '+name;});
+    table.querySelector('tbody').appendChild(copy);
+    check?.dispatchEvent(new Event('change',{bubbles:true}));if(value)value.dispatchEvent(new Event('input',{bubbles:true}));
+    if(typeof updateCalculations==='function')updateCalculations();if(typeof updateFurnitureTotals==='function')updateFurnitureTotals();
+    $('#bb-purchase-work-name').value='';refreshAll();
+  });
+
   $('#bb-purchase-add-button')?.addEventListener('click',()=>{
     const roomName=$('#bb-purchase-room')?.value,name=($('#bb-purchase-new-name')?.value||'').trim();
     if(!roomName||!name){alert('Escolhe uma divisão e indica o nome do artigo.');return;}
