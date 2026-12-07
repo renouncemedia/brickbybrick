@@ -134,7 +134,7 @@
     if(!category||!name){alert('Escolhe uma categoria e indica a despesa.');return;}
     const table=$$('.calc-table').find(t=>($('.cardhead h3',t.closest('.card'))?.textContent.trim()||'')===category);
     const template=table?.querySelector('tbody tr');if(!table||!template){alert('Não foi possível encontrar uma rubrica para esta categoria.');return;}
-    const copy=template.cloneNode(true),check=$('.item-check',copy),value=$('.val-input',copy);
+    const copy=template.cloneNode(true),check=$('.item-check',copy),value=$('.val-input',copy);copy.classList.add('bb-work-extra');
     if(check){check.checked=true;check.dataset.purchaseStatus='pending';check.dataset.actualPrice='';}
     if(value)value.value='0';
     Array.from(copy.cells[0].childNodes).forEach(node=>{if(node.nodeType===3)node.textContent=' '+name;});
