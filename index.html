@@ -1542,6 +1542,8 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
               el.checked = !!saved.checked;
               const vi = el.closest('tr')?.querySelector('.val-input');
               if (vi && saved.value != null && saved.value !== '') vi.value = saved.value;
+              el.dataset.purchaseStatus = saved.purchaseStatus || 'pending';
+              el.dataset.actualPrice = saved.actualPrice || '';
             }
           });
         }
