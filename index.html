@@ -826,6 +826,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!isChecked) row.classList.add('unselected');
     row.dataset.image = data.image || '';
     row.dataset.actualPrice = data.actualPrice || '';
+    row.dataset.purchaseStatus = data.purchaseStatus || 'pending';
     const rowCategory = registerCategory(data.category || 'Móvel');
     let components = Array.isArray(data.links) && data.links.length ? data.links : (data.link ? [data.link] : []);
     components = components.map((component, index) => typeof component === 'string'
@@ -1374,6 +1375,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
   let saveTimer = null;
   let lastSavedSnapshot = '';
   let historyLog = [];
+  let purchaseWorkBudget = { estimate: 8000, status: 'pending', actualPrice: '' };
   let forceHistoryCapture = false;
 
   const statusEl = () => document.getElementById('cloud-save-status');
@@ -1416,6 +1418,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
         checked: row.querySelector('.item-check-furn') ? row.querySelector('.item-check-furn').checked : true,
         image: row.dataset.image || '',
         actualPrice: row.dataset.actualPrice || '',
+        purchaseStatus: row.dataset.purchaseStatus || 'pending',
         category: row.querySelector('.furniture-category')?.value || 'Móvel',
         link: row.querySelector('.furniture-link')?.value || '',
         mode: row.querySelector('.purchase-mode')?.value || 'complete',
@@ -1430,7 +1433,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
       collapsed: card.classList.contains('collapsed')
     }));
     const workExtras = Array.from(document.querySelectorAll('.calc-table tr.bb-work-extra')).map(row => ({ name: Array.from(row.cells[0].childNodes).filter(node => node.nodeType === 3).map(node => node.textContent).join(' ').trim(), category: row.closest('.card')?.querySelector('.cardhead h3')?.textContent.trim() || 'Obra', value: row.querySelector('.val-input')?.value || '0', checked: row.querySelector('.item-check')?.checked !== false, purchaseStatus: row.querySelector('.item-check')?.dataset.purchaseStatus || 'pending', actualPrice: row.querySelector('.item-check')?.dataset.actualPrice || '' }));
-    return { checks, rooms, cards, workExtras, hallAdded: true, history: historyLog };
+    return { checks, rooms, cards, workExtras, purchaseWorkBudget, hallAdded: true, history: historyLog };
   }
   function collapseAllFurnitureGroups() {
     // ao abrir o site, todos os cartões de categoria de móveis ficam fechados
@@ -1507,6 +1510,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
     loadingCloudData = true;
     forceHistoryCapture = true;
     restoreWorkExtras(state.workExtras);
+    purchaseWorkBudget = { estimate: 8000, status: 'pending', actualPrice: '', ...(state.purchaseWorkBudget || {}) };
     if (Array.isArray(state.checks)) document.querySelectorAll('.item-check').forEach((el,index) => { const saved=state.checks.find(item=>item && item.index===index); if(saved){el.checked=!!saved.checked;const input=el.closest('tr')?.querySelector('.val-input');if(input&&saved.value!=null)input.value=saved.value;el.dataset.purchaseStatus=saved.purchaseStatus||'pending';el.dataset.actualPrice=saved.actualPrice||'';} });
     if (Array.isArray(state.cards)) state.cards.forEach(item=>{if(!item||!item.id)return;const card=document.getElementById(item.id);if(card)card.classList.toggle('collapsed',!!item.collapsed);});
     renderRooms(state.rooms); collapseAllFurnitureGroups();
@@ -1535,6 +1539,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
       historyLog = Array.isArray(data.history) ? data.history.filter(entry => entry && entry.data && Array.isArray(entry.data.rooms)).slice(0,8) : [];
       loadingCloudData = true;
         restoreWorkExtras(data.workExtras);
+        purchaseWorkBudget = { estimate: 8000, status: 'pending', actualPrice: '', ...(data.purchaseWorkBudget || {}) };
         if (Array.isArray(data.checks)) {
           document.querySelectorAll('.item-check').forEach((el, index) => {
             const saved = data.checks.find(item => item.index === index);
