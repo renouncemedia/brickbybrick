@@ -1383,6 +1383,23 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
     el.textContent = message;
     el.style.color = isError ? '#a32626' : '#687180';
   }
+  function restoreWorkExtras(items) {
+    document.querySelectorAll('.calc-table tr.bb-work-extra').forEach(row => row.remove());
+    if (!Array.isArray(items)) return;
+    items.forEach(item => {
+      if (!item || !item.name || !item.category) return;
+      const table = Array.from(document.querySelectorAll('.calc-table')).find(t => (t.closest('.card')?.querySelector('.cardhead h3')?.textContent.trim() || 'Obra') === item.category);
+      const template = table && Array.from(table.querySelectorAll('tbody tr')).find(row => !row.classList.contains('bb-work-extra'));
+      if (!table || !template) return;
+      const row = template.cloneNode(true);
+      row.classList.add('bb-work-extra');
+      const check = row.querySelector('.item-check'), value = row.querySelector('.val-input');
+      if (check) { check.checked = item.checked !== false; check.dataset.purchaseStatus = item.purchaseStatus || 'pending'; check.dataset.actualPrice = item.actualPrice || ''; }
+      if (value) value.value = item.value == null ? '0' : String(item.value);
+      Array.from(row.cells[0].childNodes).forEach(node => { if (node.nodeType === 3) node.textContent = ' ' + item.name; });
+      table.querySelector('tbody').appendChild(row);
+    });
+  }
   function getSnapshot() {
     const checks = Array.from(document.querySelectorAll('.item-check')).map((el, index) => ({
       index,
@@ -1412,7 +1429,8 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
       id: card.id,
       collapsed: card.classList.contains('collapsed')
     }));
-    return { checks, rooms, cards, hallAdded: true, history: historyLog };
+    const workExtras = Array.from(document.querySelectorAll('.calc-table tr.bb-work-extra')).map(row => ({ name: Array.from(row.cells[0].childNodes).filter(node => node.nodeType === 3).map(node => node.textContent).join(' ').trim(), category: row.closest('.card')?.querySelector('.cardhead h3')?.textContent.trim() || 'Obra', value: row.querySelector('.val-input')?.value || '0', checked: row.querySelector('.item-check')?.checked !== false, purchaseStatus: row.querySelector('.item-check')?.dataset.purchaseStatus || 'pending', actualPrice: row.querySelector('.item-check')?.dataset.actualPrice || '' }));
+    return { checks, rooms, cards, workExtras, hallAdded: true, history: historyLog };
   }
   function collapseAllFurnitureGroups() {
     // ao abrir o site, todos os cartões de categoria de móveis ficam fechados
@@ -1488,6 +1506,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
     if (!state || !Array.isArray(state.rooms) || !state.rooms.length || !state.rooms.every(room => room && Array.isArray(room.items) && room.items.every(item => item && typeof item === 'object' && !Array.isArray(item)))) return false;
     loadingCloudData = true;
     forceHistoryCapture = true;
+    restoreWorkExtras(state.workExtras);
     if (Array.isArray(state.checks)) document.querySelectorAll('.item-check').forEach((el,index) => { const saved=state.checks.find(item=>item && item.index===index); if(saved){el.checked=!!saved.checked;const input=el.closest('tr')?.querySelector('.val-input');if(input&&saved.value!=null)input.value=saved.value;el.dataset.purchaseStatus=saved.purchaseStatus||'pending';el.dataset.actualPrice=saved.actualPrice||'';} });
     if (Array.isArray(state.cards)) state.cards.forEach(item=>{if(!item||!item.id)return;const card=document.getElementById(item.id);if(card)card.classList.toggle('collapsed',!!item.collapsed);});
     renderRooms(state.rooms); collapseAllFurnitureGroups();
@@ -1515,6 +1534,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
       }
       historyLog = Array.isArray(data.history) ? data.history.filter(entry => entry && entry.data && Array.isArray(entry.data.rooms)).slice(0,8) : [];
       loadingCloudData = true;
+        restoreWorkExtras(data.workExtras);
         if (Array.isArray(data.checks)) {
           document.querySelectorAll('.item-check').forEach((el, index) => {
             const saved = data.checks.find(item => item.index === index);
@@ -1582,7 +1602,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
     // Agrupa pequenas edições consecutivas numa única versão recuperável.
     let previous = null;
     try { previous = lastSavedSnapshot ? JSON.parse(lastSavedSnapshot) : null; } catch (_) {}
-    const comparable = value => ({ checks: value.checks || [], rooms: value.rooms || [], cards: value.cards || [], hallAdded: value.hallAdded !== false });
+    const comparable = value => ({ checks: value.checks || [], rooms: value.rooms || [], cards: value.cards || [], workExtras: value.workExtras || [], hallAdded: value.hallAdded !== false });
     if (previous && JSON.stringify(comparable(previous)) !== JSON.stringify(comparable(snapshot))) {
       const lastAt = historyLog.length ? Date.parse(historyLog[0].at || '') : 0;
       if (!lastAt || Date.now() - lastAt > 30000 || forceHistoryCapture) {
