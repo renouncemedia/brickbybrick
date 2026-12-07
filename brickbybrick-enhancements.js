@@ -71,6 +71,66 @@
   globalSearch?.addEventListener('input',()=>showSearchResults(globalSearch.value));
   globalSearch?.addEventListener('keydown',event=>{if(event.key==='Escape'){globalSearch.value='';resultsBox.classList.remove('is-open');}if(event.key==='Enter'){const first=$('.bb-search-result',resultsBox);first?.click();}});
   document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();globalSearch?.focus();}});
+
+  // Vista de compras ligada aos artigos existentes.
+  const purchasesButton=document.createElement('button');
+  purchasesButton.type='button';purchasesButton.className='tab-btn';purchasesButton.dataset.tab='purchases-panel';purchasesButton.textContent='Compras';
+  nav?.appendChild(purchasesButton);
+  const purchasesPanel=document.createElement('section');
+  purchasesPanel.id='purchases-panel';purchasesPanel.className='tab-panel';purchasesPanel.hidden=true;
+  purchasesPanel.innerHTML='<div class="bb-page-head"><div><h2>Compras</h2><p>Controla o que já foi comprado e regista o valor efetivamente pago.</p></div></div><div class="bb-purchase-summary"><div><small>Total previsto</small><strong id="bb-purchase-planned">—</strong></div><div><small>Total pago</small><strong id="bb-purchase-paid">—</strong></div><div><small>Por comprar</small><strong id="bb-purchase-pending">—</strong></div></div><div class="bb-purchase-add"><strong>Adicionar artigo</strong><select id="bb-purchase-room" aria-label="Divisão"></select><input id="bb-purchase-new-name" type="text" placeholder="Nome do novo artigo"><button type="button" id="bb-purchase-add-button">Adicionar</button></div><div id="bb-purchase-list"></div>';
+  nav?.insertAdjacentElement('afterend',purchasesPanel);
+  purchasesButton.addEventListener('click',()=>activateTab('purchases-panel'));
+  const purchasePrefix='[SUBSTITUÍDO] ';
+  function purchaseRows(){return $('#furniture-rooms .room-furniture').flatMap(room=>$('tbody tr',room).map(row=>({room,row})));}
+  function renderPurchases(){
+    const list=$('#bb-purchase-list');if(!list)return;
+    const entries=purchaseRows(),roomSelect=$('#bb-purchase-room');
+    if(roomSelect){const current=roomSelect.value;roomSelect.innerHTML='';$('#furniture-rooms .room-furniture').forEach(room=>{const title=$('.room-title',room)?.textContent.trim()||'Divisão';const option=document.createElement('option');option.value=title;option.textContent=title;roomSelect.appendChild(option);});if(Array.from(roomSelect.options).some(o=>o.value===current))roomSelect.value=current;}
+    list.innerHTML='';let planned=0,paid=0,pending=0;
+    entries.forEach(({room,row})=>{
+      const nameInput=$('.furniture-name',row),rawName=nameInput?.value||'';if(!rawName.trim())return;
+      const substituted=rawName.startsWith(purchasePrefix),done=row.classList.contains('is-done');
+      const estimate=parseEuro(row.dataset.line||$('.line-total',row)?.textContent),actual=row.dataset.actualPrice===''||row.dataset.actualPrice==null?null:Number(row.dataset.actualPrice);
+      planned+=estimate;if(actual!==null&&Number.isFinite(actual))paid+=actual;if(!done)pending+=estimate;
+      const card=document.createElement('article');card.className='bb-purchase-row';
+      const info=document.createElement('div');info.className='bb-purchase-info';
+      const title=document.createElement('strong');title.textContent=rawName.replace(purchasePrefix,'');
+      const meta=document.createElement('small');meta.textContent=($('.room-title',room)?.textContent.trim()||'Divisão')+' · '+($('.furniture-category',row)?.value||'Móvel');info.append(title,meta);
+      const controls=document.createElement('div');controls.className='bb-purchase-controls';
+      const status=document.createElement('select');status.setAttribute('aria-label','Estado da compra');
+      [['pending','Por comprar'],['bought','Comprado'],['replaced','Substituído']].forEach(([v,label])=>{const o=document.createElement('option');o.value=v;o.textContent=label;status.appendChild(o);});
+      status.value=substituted?'replaced':done?'bought':'pending';
+      status.addEventListener('change',()=>{
+        const currentName=nameInput.value||'';nameInput.value=status.value==='replaced'?(currentName.startsWith(purchasePrefix)?currentName:purchasePrefix+currentName):currentName.replace(purchasePrefix,'');
+        const shouldDone=status.value!=='pending';if(row.classList.contains('is-done')!==shouldDone){const toggle=$('.toggle-furniture',row);if(toggle)toggle.click();else row.classList.toggle('is-done',shouldDone);}
+        emitSave(nameInput);renderPurchases();renderDashboard();renderAnalysis();
+      });
+      const estimateLabel=document.createElement('span');estimateLabel.className='bb-purchase-estimate';estimateLabel.textContent='Previsto: '+euro(estimate);
+      const actualWrap=document.createElement('label');actualWrap.className='bb-purchase-actual';actualWrap.textContent='Pago (€)';
+      const actualInput=document.createElement('input');actualInput.type='number';actualInput.min='0';actualInput.step='0.01';actualInput.placeholder='—';actualInput.value=actual===null?'':String(actual);actualInput.setAttribute('aria-label','Valor efetivamente pago');
+      actualInput.addEventListener('change',()=>{row.dataset.actualPrice=actualInput.value;emitSave(nameInput);renderAnalysis();renderPurchases();});
+      actualWrap.appendChild(actualInput);controls.append(status,estimateLabel,actualWrap);card.append(info,controls);list.appendChild(card);
+    });
+    const set=(id,value)=>{const el=$('#'+id);if(el)el.textContent=euro(value);};
+    set('bb-purchase-planned',planned);set('bb-purchase-paid',paid);set('bb-purchase-pending',pending);
+    if(!list.children.length)list.innerHTML='<div class="bb-empty">Ainda não existem artigos registados.</div>';
+  }
+  $('#bb-purchase-add-button')?.addEventListener('click',()=>{
+    const roomName=$('#bb-purchase-room')?.value,name=($('#bb-purchase-new-name')?.value||'').trim();
+    if(!roomName||!name){alert('Escolhe uma divisão e indica o nome do artigo.');return;}
+    const room=$('#furniture-rooms .room-furniture').find(r=>($('.room-title',r)?.textContent.trim()||'')===roomName),template=room?.querySelector('tbody tr');
+    if(!room||!template){alert('Não foi possível encontrar um artigo-base nesta divisão.');return;}
+    const copy=template.cloneNode(true);copy.classList.remove('is-done','unselected');copy.dataset.actualPrice='';copy.dataset.image='';delete copy.dataset.bbEnhanced;
+    $('.view-val,.bb-photo-editor,.bb-incomplete',copy).forEach(el=>el.remove());
+    const nameField=$('.furniture-name',copy);if(nameField)nameField.value=name;
+    const check=$('.item-check-furn',copy);if(check)check.checked=true;
+    $('.component-name,.furniture-link',copy).forEach(el=>el.value='');$('.component-price',copy).forEach(el=>el.value='0');$('.component-qty',copy).forEach(el=>el.value='1');
+    const qty=$('.furniture-qty',copy);if(qty)qty.value='1';
+    const body=room.querySelector('.category-group tbody');if(!body){alert('Não foi possível adicionar o artigo nesta divisão.');return;}
+    body.appendChild(copy);enhanceRow(copy);emitSave(nameField);refreshAll();$('#bb-purchase-new-name').value='';
+  });
+
   const furniturePanel=$('#moveis-panel');
   if(furniturePanel){
     const intro=$('.furniture-intro',furniturePanel);
@@ -246,7 +306,7 @@
       card.append(info,button);list.appendChild(card);
     });
   }
-  function refreshAll(){renderDashboard();renderAnalysis();renderHistory();enhanceAllRows();}
+  function refreshAll(){renderDashboard();renderAnalysis();renderHistory();enhanceAllRows();renderPurchases();}
   const download=(filename,content,type)=>{
     const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
