@@ -476,3 +476,23 @@ input,select,textarea{accent-color:var(--bb-sage)}
 /* Evita que o browser altere a posição do scroll quando as linhas são reorganizadas ao recalcular totais. */
 #furniture-rooms{overflow-anchor:none}
 #furniture-rooms .furniture-groups,#furniture-rooms .category-group{overflow-anchor:none}
+
+
+/* Tab Compras */
+.bb-purchase-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.bb-purchase-summary>div{background:#fff;border:1px solid var(--bb-line);border-radius:13px;padding:15px}
+.bb-purchase-summary small{display:block;color:var(--bb-muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:750}
+.bb-purchase-summary strong{display:block;margin-top:5px;font-size:clamp(19px,2.5vw,27px);color:var(--bb-navy);font-variant-numeric:tabular-nums}
+.bb-purchase-add{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#fff;border:1px solid var(--bb-line);border-radius:13px;padding:14px;margin:16px 0}
+.bb-purchase-add strong{margin-right:auto}
+.bb-purchase-add select,.bb-purchase-add input,.bb-purchase-controls select,.bb-purchase-actual input{min-height:39px;border:1px solid var(--bb-line);border-radius:8px;padding:7px 10px;background:#fff;color:var(--bb-ink);font:inherit}
+.bb-purchase-add input{min-width:190px;flex:1}
+.bb-purchase-row{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border:1px solid var(--bb-line);border-radius:12px;padding:13px 15px;margin:9px 0}
+.bb-purchase-info{display:flex;flex-direction:column;gap:3px;min-width:140px}
+.bb-purchase-info strong{font-size:14px}
+.bb-purchase-info small{color:var(--bb-muted);font-size:12px}
+.bb-purchase-controls{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.bb-purchase-estimate{font-size:12px;color:var(--bb-muted);white-space:nowrap}
+.bb-purchase-actual{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--bb-muted);white-space:nowrap}
+.bb-purchase-actual input{width:105px;text-align:right}
+@media(max-width:700px){.bb-purchase-summary{grid-template-columns:1fr 1fr;gap:8px}.bb-purchase-summary>div:last-child{grid-column:1/-1}.bb-purchase-row{align-items:flex-start;flex-direction:column;gap:10px}.bb-purchase-controls{width:100%;justify-content:space-between;gap:8px}.bb-purchase-add{align-items:stretch}.bb-purchase-add strong{width:100%}.bb-purchase-add select,.bb-purchase-add input,.bb-purchase-add button{width:100%}}
