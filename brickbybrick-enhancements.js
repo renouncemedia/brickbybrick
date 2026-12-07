@@ -94,11 +94,11 @@
       const room=sourceRoom.cloneNode(true);
       $('.furniture-actions',room)?.remove();
       let sourceRowIndex=0;
-      $( '.furniture-table',room).forEach(table=>{
+      $$( '.furniture-table',room).forEach(table=>{
         const head=$('thead tr',table);
         if(head){const statusHead=document.createElement('th');statusHead.textContent='Estado';const paidHead=document.createElement('th');paidHead.textContent='Pago (€)';head.append(statusHead,paidHead);}
-        $('tbody tr',table).forEach(viewRow=>{
-          const sourceRows=$('tbody tr',sourceRoom);
+        $$('tbody tr',table).forEach(viewRow=>{
+          const sourceRows=$$('tbody tr',sourceRoom);
           const sourceRow=sourceRows[sourceRowIndex++];
           if(!sourceRow){viewRow.remove();return;}
           const nameInput=$('.furniture-name',sourceRow),rawName=nameInput?.value||'';
