@@ -1411,7 +1411,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
       purchaseStatus: el.dataset.purchaseStatus || 'pending',
       actualPrice: el.dataset.actualPrice || ''
     }));
-    const rooms = Array.from(document.querySelectorAll('.room-furniture')).map(room => ({
+    const roomsRaw = Array.from(document.querySelectorAll('#furniture-rooms .room-furniture')).map(room => ({
       title: room.querySelector('.room-title')?.textContent.trim() || 'Divisão',
       collapsed: room.classList.contains('collapsed'),
       items: Array.from(room.querySelectorAll('.furniture-table tbody tr')).map(row => ({
@@ -1429,6 +1429,8 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
         price: row.querySelector('.furniture-price')?.value || '0'
       }))
     }));
+    const seenRoomKeys = new Set();
+    const rooms = roomsRaw.filter(room => { const key = JSON.stringify({ title: room.title, items: room.items }); if (seenRoomKeys.has(key)) return false; seenRoomKeys.add(key); return true; });
     const cards = Array.from(document.querySelectorAll('.card')).map(card => ({
       id: card.id,
       collapsed: card.classList.contains('collapsed')
@@ -1450,6 +1452,8 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
     const container = document.getElementById('furniture-rooms');
     if (!container || !Array.isArray(rooms)) return;
     container.innerHTML = '';
+    const seenRoomKeys = new Set();
+    rooms = rooms.filter(roomData => { const key = JSON.stringify({ title: roomData.title || 'Divisão', items: Array.isArray(roomData.items) ? roomData.items : [] }); if (seenRoomKeys.has(key)) return false; seenRoomKeys.add(key); return true; });
     rooms.forEach(roomData => {
       const room = document.createElement('section');
       room.className = 'room-furniture collapsed'; // as divisões abrem sempre fechadas
