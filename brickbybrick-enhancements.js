@@ -140,7 +140,7 @@
         const mode=$('.purchase-mode',sourceRow)?.value||'complete';
         const components=$$('.furniture-link-row',sourceRow);
         const componentTotal=components.reduce((sum,component)=>sum+Math.max(0,Number($('.component-qty',component)?.value)||0)*Math.max(0,Number($('.component-price',component)?.value)||0),0);
-        const estimate=(mode==='complete'?qty:1)*componentTotal;
+        const estimate=Number.isFinite(Number(sourceRow.dataset.purchaseEstimate))&&sourceRow.dataset.purchaseEstimate!==''?Math.max(0,Number(sourceRow.dataset.purchaseEstimate)):(mode==='complete'?qty:1)*componentTotal;
         const included=$('.item-check-furn',sourceRow)?.checked!==false;
         const status=sourceRow.dataset.purchaseStatus||'pending';
         let actual=sourceRow.dataset.actualPrice===''||sourceRow.dataset.actualPrice==null?null:Number(sourceRow.dataset.actualPrice);
