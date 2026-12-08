@@ -1542,6 +1542,11 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
         throw new Error('A API não devolveu um estado válido do orçamento (divisões ou versão em falta).');
       }
       historyLog = Array.isArray(data.history) ? data.history.filter(entry => entry && entry.data && Array.isArray(entry.data.rooms)).slice(0,8) : [];
+      const uniqueCloudRooms = [];
+      const cloudRoomKeys = new Set();
+      data.rooms.forEach(room => { const key = JSON.stringify({ title: room.title || 'Divisão', items: room.items || [] }); if (!cloudRoomKeys.has(key)) { cloudRoomKeys.add(key); uniqueCloudRooms.push(room); } });
+      const duplicateRoomsRemoved = uniqueCloudRooms.length !== data.rooms.length;
+      if (duplicateRoomsRemoved) data.rooms = uniqueCloudRooms;
       loadingCloudData = true;
         restoreWorkExtras(data.workExtras);
         purchaseWorkBudget = { estimate: 8000, status: 'pending', actualPrice: '', ...(data.purchaseWorkBudget || {}) };
@@ -1575,8 +1580,9 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
         if (typeof updateFurnitureTotals === 'function') updateFurnitureTotals();
         loadingCloudData = false;
       baseVersion = result.version;
-      lastSavedSnapshot = JSON.stringify(getSnapshot());
+      lastSavedSnapshot = duplicateRoomsRemoved ? '' : JSON.stringify(getSnapshot());
       cloudReady = true;
+      if (duplicateRoomsRemoved) scheduleSave();
       const exportButton = document.getElementById('export-furniture-excel');
       if (exportButton) exportButton.disabled = false;
       const importButton=document.getElementById('import-furniture-excel');
