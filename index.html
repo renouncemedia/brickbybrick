@@ -1578,7 +1578,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
       return;
     }
     const serialized = JSON.stringify(snapshot);
-    if (serialized === lastSavedSnapshot) return;
+    if (serialized === lastSavedSnapshot) { setCloudStatus('✓ Guardado online'); return; }
     setCloudStatus('A guardar online…');
     try {
       const response = await fetch(API_URL, {
