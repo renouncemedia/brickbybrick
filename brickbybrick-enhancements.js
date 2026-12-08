@@ -129,14 +129,14 @@
       }));
       // A sala clonada contém todas as linhas originais: remover primeiro as que
       // não foram confirmadas para Compras, em vez de apenas ignorá-las no loop.
-      $('.furniture-table tbody tr',room).forEach(cloneRow=>{
+      $$('.furniture-table tbody tr',room).forEach(cloneRow=>{
         const confirmed=($('.furniture-name',cloneRow)?.value||'').trim()&&cloneRow.dataset.purchaseConfirmed==='true';
         if(!confirmed)cloneRow.remove();
       });
       room.querySelectorAll('.category-group').forEach(group=>{
         if(!$('tbody tr',group).length)group.remove();
       });
-      const cloneRows=$('.furniture-table tbody tr',room);
+      const cloneRows=$$('.furniture-table tbody tr',room);
       cloneRows.forEach((cloneRow,index)=>{
         const sourceRow=sourceRows[index];if(!sourceRow)return;
         cloneRow.classList.remove('is-done');
