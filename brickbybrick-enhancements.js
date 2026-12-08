@@ -370,7 +370,7 @@
     chartRows('bb-analysis-rooms',rooms);chartRows('bb-analysis-work',work);
     const total=moneyFromId('combined-grand-total'),workTotal=moneyFromId('grand-total'),furnTotal=moneyFromId('furniture-grand-total');
     const allFurnitureRows=$$('#furniture-rooms tbody tr');
-    const purchasedValue=allFurnitureRows.filter(row=>row.classList.contains('is-done')).reduce((sum,row)=>sum+parseEuro(row.dataset.line||$('.line-total',row)?.textContent),0);
+    const purchasedValue=allFurnitureRows.filter(row=>(row.dataset.purchaseStatus||'pending')==='bought').reduce((sum,row)=>sum+Math.max(0,Number(row.dataset.line)||parseEuro($('.line-total',row)?.textContent)),0);
     const actualSpend=allFurnitureRows.reduce((sum,row)=>sum+Math.max(0,Number(row.dataset.actualPrice)||0),0);
     const actualRows=allFurnitureRows.filter(row=>row.dataset.actualPrice!==undefined&&row.dataset.actualPrice!=='');
     const expectedForActual=actualRows.reduce((sum,row)=>sum+parseEuro($('.line-total',row)?.textContent),0);
