@@ -370,10 +370,16 @@
     chartRows('bb-analysis-rooms',rooms);chartRows('bb-analysis-work',work);
     const total=moneyFromId('combined-grand-total'),workTotal=moneyFromId('grand-total'),furnTotal=moneyFromId('furniture-grand-total');
     const allFurnitureRows=$$('#furniture-rooms tbody tr');
-    const purchasedValue=allFurnitureRows.filter(row=>(row.dataset.purchaseStatus||'pending')==='bought').reduce((sum,row)=>sum+Math.max(0,Number(row.dataset.line)||parseEuro($('.line-total',row)?.textContent)),0);
+    const estimateRow=row=>{
+      const qty=Math.max(0,Number($('.furniture-qty',row)?.value)||0);
+      const mode=$('.purchase-mode',row)?.value||'complete';
+      const componentTotal=$('.furniture-link-row',row).reduce((sum,component)=>sum+Math.max(0,Number($('.component-qty',component)?.value)||0)*Math.max(0,Number($('.component-price',component)?.value)||0),0);
+      return (mode==='complete'?qty:1)*componentTotal;
+    };
+    const purchasedValue=allFurnitureRows.filter(row=>(row.dataset.purchaseStatus||'pending')==='bought').reduce((sum,row)=>sum+estimateRow(row),0);
     const actualSpend=allFurnitureRows.reduce((sum,row)=>sum+Math.max(0,Number(row.dataset.actualPrice)||0),0);
     const actualRows=allFurnitureRows.filter(row=>row.dataset.actualPrice!==undefined&&row.dataset.actualPrice!=='');
-    const expectedForActual=actualRows.reduce((sum,row)=>sum+parseEuro($('.line-total',row)?.textContent),0);
+    const expectedForActual=actualRows.reduce((sum,row)=>sum+estimateRow(row),0);
     const actualVariance=actualSpend-expectedForActual;
     chartRows('bb-analysis-spend-comparison',[{label:'Estimativa',value:expectedForActual},{label:'Valor pago',value:actualSpend}]);
     const actualEl=$('#bb-analysis-actual-total');if(actualEl)actualEl.textContent=euro(actualSpend);
