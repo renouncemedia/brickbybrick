@@ -127,14 +127,23 @@
         const table=$('.furniture-table',group);if(table)table.hidden=collapsed;
         button.setAttribute('aria-expanded',String(!collapsed));
       }));
-      const cloneRows=$$('.furniture-table tbody tr',room).filter(row=>($('.furniture-name',row)?.value||'').trim()&&row.dataset.purchaseConfirmed==='true');
+      // A sala clonada contém todas as linhas originais: remover primeiro as que
+      // não foram confirmadas para Compras, em vez de apenas ignorá-las no loop.
+      $('.furniture-table tbody tr',room).forEach(cloneRow=>{
+        const confirmed=($('.furniture-name',cloneRow)?.value||'').trim()&&cloneRow.dataset.purchaseConfirmed==='true';
+        if(!confirmed)cloneRow.remove();
+      });
+      room.querySelectorAll('.category-group').forEach(group=>{
+        if(!$('tbody tr',group).length)group.remove();
+      });
+      const cloneRows=$('.furniture-table tbody tr',room);
       cloneRows.forEach((cloneRow,index)=>{
         const sourceRow=sourceRows[index];if(!sourceRow)return;
         cloneRow.classList.remove('is-done');
         cloneRow.querySelectorAll('.view-val').forEach(node=>node.remove());
         if(cloneRow.children[0])cloneRow.children[0].colSpan=1;
         cloneRow.querySelectorAll('input,select,textarea').forEach(input=>input.disabled=true);
-        cloneRow.querySelectorAll('.toggle-furniture,.remove-furniture,.add-product-link,.remove-product-link').forEach(button=>button.remove());
+        cloneRow.querySelectorAll('.toggle-furniture,.remove-furniture,.bb-confirm-purchase,.add-product-link,.remove-product-link').forEach(button=>button.remove());
         const name=$('.furniture-name',sourceRow);
         const qty=Math.max(0,Number($('.furniture-qty',sourceRow)?.value)||0);
         const mode=$('.purchase-mode',sourceRow)?.value||'complete';
