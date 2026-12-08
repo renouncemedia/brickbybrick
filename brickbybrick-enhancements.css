@@ -542,3 +542,10 @@ input,select,textarea{accent-color:var(--bb-sage)}
 #purchases-panel .bb-purchase-native-room .furniture-table select:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);background:#f8faf8}
 #purchases-panel .bb-purchase-native-room .furniture-table .item-check-furn:disabled{opacity:1}
 #purchases-panel .bb-purchase-work .bb-purchase-add{display:none}
+
+
+/* Acções de compra: manter o botão de remoção discreto e inequívoco. */
+#purchases-panel .bb-purchase-inline-controls{flex-wrap:wrap}
+#purchases-panel .bb-purchase-delete{border:1px solid #e6caca;background:#fff5f5;color:#9b3030;border-radius:7px;padding:7px 9px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+#purchases-panel .bb-purchase-delete:hover{background:#fbe7e7}
+@media(max-width:700px){#purchases-panel .bb-purchase-inline-controls{align-items:stretch}#purchases-panel .bb-purchase-delete{width:100%}}
