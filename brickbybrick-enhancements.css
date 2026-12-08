@@ -525,3 +525,20 @@ input,select,textarea{accent-color:var(--bb-sage)}
  #purchases-panel .bb-purchase-add strong{width:100%}
  #purchases-panel .bb-purchase-add select,#purchases-panel .bb-purchase-add input,#purchases-panel .bb-purchase-add button{width:100%}
 }
+
+
+/* Compras: manter a estrutura nativa de Móveis por divisão e acrescentar apenas o controlo de compra. */
+#purchases-panel .bb-purchase-native-room{margin:0 0 12px;background:#fff;border:1px solid #e1e7e1;border-radius:12px;overflow:hidden}
+#purchases-panel .bb-purchase-native-room .room-furniture-head{cursor:pointer}
+#purchases-panel .bb-purchase-native-room .furniture-body{padding:0 12px 12px}
+#purchases-panel .bb-purchase-native-room .furniture-groups{display:flex;flex-direction:column;gap:8px}
+#purchases-panel .bb-purchase-native-room .furniture-table{min-width:920px}
+#purchases-panel .bb-purchase-native-room .furniture-table th:last-child{min-width:190px;text-align:left}
+#purchases-panel .bb-purchase-native-room .bb-purchase-control-cell{min-width:190px}
+#purchases-panel .bb-purchase-inline-controls{display:flex;align-items:center;gap:7px;min-width:180px}
+#purchases-panel .bb-purchase-inline-controls .bb-purchase-status{min-width:112px;max-width:125px}
+#purchases-panel .bb-purchase-inline-controls .bb-purchase-paid{width:100px;min-width:90px}
+#purchases-panel .bb-purchase-native-room .furniture-table input:disabled,
+#purchases-panel .bb-purchase-native-room .furniture-table select:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);background:#f8faf8}
+#purchases-panel .bb-purchase-native-room .furniture-table .item-check-furn:disabled{opacity:1}
+#purchases-panel .bb-purchase-work .bb-purchase-add{display:none}
