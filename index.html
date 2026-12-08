@@ -1429,8 +1429,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
         price: row.querySelector('.furniture-price')?.value || '0'
       }))
     }));
-    const seenRoomKeys = new Set();
-    const rooms = roomsRaw.filter(room => { const key = JSON.stringify({ title: room.title, items: room.items }); if (seenRoomKeys.has(key)) return false; seenRoomKeys.add(key); return true; });
+    const rooms = mergeDuplicateRooms(roomsRaw);
     const cards = Array.from(document.querySelectorAll('.card')).map(card => ({
       id: card.id,
       collapsed: card.classList.contains('collapsed')
@@ -1448,12 +1447,31 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
     });
     document.querySelectorAll('#furniture-rooms .room-furniture').forEach(room => { delete room.dataset.activeCat; });
   }
+  function mergeDuplicateRooms(inputRooms) {
+    const merged = [];
+    const byTitle = new Map();
+    inputRooms.forEach(room => {
+      const title = String(room?.title || 'Divisão').trim() || 'Divisão';
+      const key = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      let target = byTitle.get(key);
+      if (!target) {
+        target = { ...room, title, items: [] };
+        byTitle.set(key, target);
+        merged.push(target);
+      }
+      const knownItems = new Set(target.items.map(item => JSON.stringify(item)));
+      (Array.isArray(room.items) ? room.items : []).forEach(item => {
+        const signature = JSON.stringify(item);
+        if (!knownItems.has(signature)) { target.items.push(item); knownItems.add(signature); }
+      });
+    });
+    return merged;
+  }
   function renderRooms(rooms) {
     const container = document.getElementById('furniture-rooms');
     if (!container || !Array.isArray(rooms)) return;
     container.innerHTML = '';
-    const seenRoomKeys = new Set();
-    rooms = rooms.filter(roomData => { const key = JSON.stringify({ title: roomData.title || 'Divisão', items: Array.isArray(roomData.items) ? roomData.items : [] }); if (seenRoomKeys.has(key)) return false; seenRoomKeys.add(key); return true; });
+    rooms = mergeDuplicateRooms(rooms);
     rooms.forEach(roomData => {
       const room = document.createElement('section');
       room.className = 'room-furniture collapsed'; // as divisões abrem sempre fechadas
@@ -1542,11 +1560,9 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
         throw new Error('A API não devolveu um estado válido do orçamento (divisões ou versão em falta).');
       }
       historyLog = Array.isArray(data.history) ? data.history.filter(entry => entry && entry.data && Array.isArray(entry.data.rooms)).slice(0,8) : [];
-      const uniqueCloudRooms = [];
-      const cloudRoomKeys = new Set();
-      data.rooms.forEach(room => { const key = JSON.stringify({ title: room.title || 'Divisão', items: room.items || [] }); if (!cloudRoomKeys.has(key)) { cloudRoomKeys.add(key); uniqueCloudRooms.push(room); } });
-      const duplicateRoomsRemoved = uniqueCloudRooms.length !== data.rooms.length;
-      if (duplicateRoomsRemoved) data.rooms = uniqueCloudRooms;
+      const mergedCloudRooms = mergeDuplicateRooms(data.rooms);
+      const duplicateRoomsRemoved = JSON.stringify(mergedCloudRooms) !== JSON.stringify(data.rooms);
+      if (duplicateRoomsRemoved) data.rooms = mergedCloudRooms;
       loadingCloudData = true;
         restoreWorkExtras(data.workExtras);
         purchaseWorkBudget = { estimate: 8000, status: 'pending', actualPrice: '', ...(data.purchaseWorkBudget || {}) };
