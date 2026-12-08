@@ -1031,7 +1031,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         row.dataset.line = isChecked ? line : 0;
         const lineEl = row.querySelector('.line-total');
-        if (lineEl) lineEl.textContent = formatEuro(line);
+        if (lineEl) lineEl.textContent = formatEuro(isChecked ? line : 0);
       });
       room.querySelectorAll('.category-group').forEach(group => {
         let categoryTotal = 0;
