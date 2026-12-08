@@ -1178,7 +1178,8 @@ function exportFurnitureExcel() {
         const itemQty = numberValue(row.querySelector('.furniture-qty'), 1);
         const mode = row.querySelector('.purchase-mode')?.value || 'complete';
         const selected = row.querySelector('.item-check-furn')?.checked !== false;
-        const status = row.classList.contains('is-done') ? 'Comprado' : 'Por comprar';
+        const purchaseStatus = row.dataset.purchaseStatus || 'pending';
+        const status = purchaseStatus === 'bought' ? 'Comprado' : purchaseStatus === 'replaced' ? 'Substituído' : 'Por comprar';
         const components = Array.from(row.querySelectorAll('.furniture-link-row')).map(component => ({
           name: component.querySelector('.component-name')?.value.trim() || '',
           url: component.querySelector('.furniture-link')?.value.trim() || '',
