@@ -827,6 +827,7 @@ document.addEventListener('DOMContentLoaded', () => {
     row.dataset.image = data.image || '';
     row.dataset.actualPrice = data.actualPrice || '';
     row.dataset.purchaseStatus = data.purchaseStatus || 'pending';
+    row.dataset.purchaseConfirmed = data.purchaseConfirmed === true ? 'true' : 'false';
     const rowCategory = registerCategory(data.category || 'Móvel');
     let components = Array.isArray(data.links) && data.links.length ? data.links : (data.link ? [data.link] : []);
     components = components.map((component, index) => typeof component === 'string'
@@ -923,6 +924,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function decorateRow(row) {
+    if (!row.querySelector('.bb-confirm-purchase')) {
+      const confirmButton=document.createElement('button');
+      confirmButton.type='button';confirmButton.className='secondary bb-confirm-purchase';
+      confirmButton.textContent=row.dataset.purchaseConfirmed==='true'?'✓ Nas compras':'+ Compras';
+      confirmButton.title='Confirmar e adicionar às Compras';
+      const removeButton=row.querySelector('.remove-furniture');
+      if(removeButton)removeButton.parentNode.insertBefore(confirmButton,removeButton);
+    }
     if (row.querySelector('.toggle-furniture')) return;
     const remove = row.querySelector('.remove-furniture');
     if (!remove) return;
@@ -931,6 +940,31 @@ document.addEventListener('DOMContentLoaded', () => {
     row.classList.contains('is-done') ? setToggle(btn, true) : setToggle(btn, false);
     remove.parentNode.insertBefore(btn, remove);
   }
+  document.addEventListener('click', event => {
+    const button=event.target.closest('.bb-confirm-purchase');
+    if(!button)return;
+    const row=button.closest('tr');if(!row)return;
+    const name=row.querySelector('.furniture-name')?.value.trim()||'Artigo';
+    const components=Array.from(row.querySelectorAll('.furniture-link-row'));
+    const componentTotal=components.reduce((sum,c)=>sum+Math.max(0,Number(c.querySelector('.component-qty')?.value)||0)*Math.max(0,Number(c.querySelector('.component-price')?.value)||0),0);
+    const qty=Math.max(0,Number(row.querySelector('.furniture-qty')?.value)||0);
+    const mode=row.querySelector('.purchase-mode')?.value||'complete';
+    const suggested=(mode==='complete'?qty:1)*componentTotal;
+    const entered=window.prompt('Confirma o móvel: '+name+'\\nValor previsto (€):',suggested.toFixed(2).replace('.',','));
+    if(entered===null)return;
+    const normalized=entered.trim().replace(/\\s/g,'').replace(/\\.(?=\\d{3}(?:,|$))/g,'').replace(',','.');
+    const amount=Number(normalized);
+    if(!Number.isFinite(amount)||amount<0){alert('Introduz um valor válido.');return;}
+    const roomName=row.closest('.room-furniture')?.querySelector('.room-title')?.textContent.trim()||'';
+    if(!window.confirm('É este o móvel correto?\\n'+name+'\\nDivisão: '+roomName+'\\nValor: '+amount.toLocaleString('pt-PT',{style:'currency',currency:'EUR'})+'\\n\\nAdicionar às Compras?'))return;
+    row.dataset.purchaseConfirmed='true';
+    row.dataset.purchaseEstimate=amount.toFixed(2);
+    button.textContent='✓ Nas compras';
+    const field=row.querySelector('.furniture-name');
+    if(field)field.dispatchEvent(new Event('change',{bubbles:true}));
+    window.__bbEmitSave?.();
+    window.dispatchEvent(new CustomEvent('bb:furniture-updated'));
+  });
   function setToggle(btn, done) {
     btn.textContent = done ? '✎' : '✓';
     btn.title = done ? 'Editar móvel' : 'Guardar móvel';
@@ -1421,6 +1455,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
         image: row.dataset.image || '',
         actualPrice: row.dataset.actualPrice || '',
         purchaseStatus: row.dataset.purchaseStatus || 'pending',
+        purchaseConfirmed: row.dataset.purchaseConfirmed === 'true',
         category: row.querySelector('.furniture-category')?.value || 'Móvel',
         link: row.querySelector('.furniture-link')?.value || '',
         mode: row.querySelector('.purchase-mode')?.value || 'complete',
