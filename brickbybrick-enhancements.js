@@ -109,7 +109,7 @@
     const statuses=[['pending','Por comprar'],['bought','Comprado'],['replaced','Substituído']];
     const addStatusOptions=select=>statuses.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;select.appendChild(option);});
     sourceRooms.forEach(sourceRoom=>{
-      const sourceRows=$$('.furniture-table tbody tr',sourceRoom).filter(row=>($('.furniture-name',row)?.value||'').trim());
+      const sourceRows=$('.furniture-table tbody tr',sourceRoom).filter(row=>($('.furniture-name',row)?.value||'').trim()&&row.dataset.purchaseConfirmed==='true');
       if(!sourceRows.length)return;
       const room=sourceRoom.cloneNode(true);
       room.classList.add('collapsed');
@@ -127,7 +127,7 @@
         const table=$('.furniture-table',group);if(table)table.hidden=collapsed;
         button.setAttribute('aria-expanded',String(!collapsed));
       }));
-      const cloneRows=$$('.furniture-table tbody tr',room).filter(row=>($('.furniture-name',row)?.value||'').trim());
+      const cloneRows=$('.furniture-table tbody tr',room).filter(row=>($('.furniture-name',row)?.value||'').trim()&&row.dataset.purchaseConfirmed==='true');
       cloneRows.forEach((cloneRow,index)=>{
         const sourceRow=sourceRows[index];if(!sourceRow)return;
         cloneRow.classList.remove('is-done');
