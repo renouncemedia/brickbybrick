@@ -85,58 +85,152 @@
   function purchaseRows(){return $$('#furniture-rooms .room-furniture').flatMap(room=>$$('tbody tr',room).map(row=>({room,row})));}
   function savePurchaseBudget(){const trigger=$('.item-check');if(trigger)trigger.dispatchEvent(new Event('change',{bubbles:true}));}
   function renderPurchases(){
-    const roomList=$('#bb-purchase-rooms'),workList=$('#bb-purchase-work-list');if(!roomList)return;
-    const sourceRooms=$$('#furniture-rooms .room-furniture'),roomSelect=$('#bb-purchase-room');
-    if(roomSelect){const current=roomSelect.value;roomSelect.innerHTML='';sourceRooms.forEach(r=>{const title=$('.room-title',r)?.textContent.trim()||'Divisão',o=document.createElement('option');o.value=title;o.textContent=title;roomSelect.appendChild(o);});if(Array.from(roomSelect.options).some(o=>o.value===current))roomSelect.value=current;}
-    roomList.innerHTML='';let planned=0,paid=0,pending=0;const statuses=[['pending','Por comprar'],['bought','Comprado'],['replaced','Substituído']];
+    const roomList=$('#bb-purchase-rooms'),workList=$('#bb-purchase-work-list');
+    if(!roomList||!workList)return;
+    const sourceRooms=$$('#furniture-rooms .room-furniture');
+    const roomSelect=$('#bb-purchase-room');
+    if(roomSelect){
+      const current=roomSelect.value;roomSelect.innerHTML='';
+      sourceRooms.forEach(sourceRoom=>{
+        const title=$('.room-title',sourceRoom)?.textContent.trim()||'Divisão';
+        if(Array.from(roomSelect.options).some(option=>option.value===title))return;
+        const option=document.createElement('option');option.value=title;option.textContent=title;roomSelect.appendChild(option);
+      });
+      if(Array.from(roomSelect.options).some(option=>option.value===current))roomSelect.value=current;
+    }
+    roomList.replaceChildren();workList.replaceChildren();
+    let planned=0,paid=0,pending=0;
+    const statuses=[['pending','Por comprar'],['bought','Comprado'],['replaced','Substituído']];
+    const addStatusOptions=select=>statuses.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;select.appendChild(option);});
+    const seenFurnitureRows=new Set();
     sourceRooms.forEach(sourceRoom=>{
+      const sourceRows=$$('tbody tr',sourceRoom).filter(row=>!seenFurnitureRows.has(row)&&($('.furniture-name',row)?.value||'').trim());
+      sourceRows.forEach(row=>seenFurnitureRows.add(row));
+      if(!sourceRows.length)return;
       const room=document.createElement('section');room.className='bb-purchase-room';
-      const head=document.createElement('button');head.type='button';head.className='bb-purchase-room-head';head.setAttribute('aria-expanded','true');
+      const head=document.createElement('button');head.type='button';head.className='bb-purchase-room-head';head.setAttribute('aria-expanded','false');
       const title=document.createElement('strong');title.textContent=$('.room-title',sourceRoom)?.textContent.trim()||'Divisão';
-      const count=document.createElement('small');count.textContent=$$('tbody tr',sourceRoom).filter(r=>($('.furniture-name',r)?.value||'').trim()).length+' artigos';
+      const count=document.createElement('small');count.textContent=sourceRows.length+' artigos';
       const arrow=document.createElement('span');arrow.textContent='⌄';head.append(title,count,arrow);
-      const body=document.createElement('div');body.className='bb-purchase-room-body';const groups=new Map();
-      $$('tbody tr',sourceRoom).forEach(row=>{if(!(($('.furniture-name',row)?.value)||'').trim())return;const cat=$('.furniture-category',row)?.value||'Outro';if(!groups.has(cat))groups.set(cat,[]);groups.get(cat).push(row);});
-      groups.forEach((rows,category)=>{
+      const body=document.createElement('div');body.className='bb-purchase-room-body';body.hidden=true;
+      const categories=new Map();
+      sourceRows.forEach(row=>{
+        const category=$('.furniture-category',row)?.value||'Outro';
+        if(!categories.has(category))categories.set(category,[]);
+        categories.get(category).push(row);
+      });
+      categories.forEach((rows,category)=>{
         const group=document.createElement('section');group.className='bb-purchase-category';
-        const ch=document.createElement('button');ch.type='button';ch.className='bb-purchase-category-head';ch.setAttribute('aria-expanded','true');
-        const cn=document.createElement('strong');cn.textContent=category;const ct=document.createElement('span');ch.append(cn,ct);
-        const wrap=document.createElement('div');wrap.className='bb-purchase-table-wrap';const table=document.createElement('table');table.className='bb-purchase-table';
-        const thead=document.createElement('thead'),hr=document.createElement('tr');['Artigo','Qtd.','Previsto','Estado','Pago (€)'].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.appendChild(th);});thead.appendChild(hr);
-        const tbody=document.createElement('tbody');let total=0;
+        const categoryHead=document.createElement('button');categoryHead.type='button';categoryHead.className='bb-purchase-category-head';categoryHead.setAttribute('aria-expanded','false');
+        const categoryName=document.createElement('strong');categoryName.textContent=category;
+        const categoryTotal=document.createElement('span');
+        categoryHead.append(categoryName,categoryTotal);
+        const wrap=document.createElement('div');wrap.className='bb-purchase-table-wrap';wrap.hidden=true;
+        const table=document.createElement('table');table.className='bb-purchase-table';
+        const thead=document.createElement('thead'),headerRow=document.createElement('tr');
+        ['Artigo','Qtd.','Previsto','Estado','Pago (€)'].forEach(label=>{const th=document.createElement('th');th.textContent=label;headerRow.appendChild(th);});
+        thead.appendChild(headerRow);
+        const tbody=document.createElement('tbody');let categorySum=0;
         rows.forEach(sourceRow=>{
-          const nameInput=$('.furniture-name',sourceRow),raw=(nameInput?.value||'').trim(),qty=Math.max(0,Number($('.furniture-qty',sourceRow)?.value)||0),unit=Math.max(0,Number($('.furniture-price',sourceRow)?.value)||0);
-          const estimate=parseEuro(sourceRow.dataset.line||$('.line-total',sourceRow)?.textContent)||unit*qty,rawPaid=sourceRow.dataset.actualPrice,actual=rawPaid===''||rawPaid==null?null:Number(rawPaid);
+          const nameInput=$('.furniture-name',sourceRow),raw=(nameInput?.value||'').trim();
+          const qty=Math.max(0,Number($('.furniture-qty',sourceRow)?.value)||0);
+          const unit=Math.max(0,Number($('.furniture-price',sourceRow)?.value)||0);
+          const lineText=$('.line-total',sourceRow)?.textContent||'';
+          const parsed=parseEuro(lineText);
+          const estimate=Number.isFinite(parsed)&&parsed>0?parsed:qty*unit;
+          const rawPaid=sourceRow.dataset.actualPrice;
+          const actual=rawPaid===''||rawPaid==null?null:Number(rawPaid);
           const state=raw.startsWith(purchasePrefix)?'replaced':(sourceRow.dataset.purchaseStatus||'pending');
-          planned+=estimate;total+=estimate;if(actual!==null&&Number.isFinite(actual))paid+=actual;if(state==='pending')pending+=estimate;
-          const tr=document.createElement('tr'),item=document.createElement('td');item.className='bb-purchase-item-cell';const imageUrl=safeUrl(sourceRow.dataset.image||'');
+          planned+=estimate;categorySum+=estimate;
+          if(actual!==null&&Number.isFinite(actual))paid+=actual;
+          if(state==='pending')pending+=estimate;
+          const tr=document.createElement('tr'),item=document.createElement('td');item.className='bb-purchase-item-cell';
+          const imageUrl=safeUrl(sourceRow.dataset.image||'');
           if(imageUrl){const img=document.createElement('img');img.className='bb-purchase-thumb';img.src=imageUrl;img.alt='';img.loading='lazy';item.appendChild(img);}
           const label=document.createElement('span');label.textContent=raw.replace(/^\\[SUBSTITUÍDO\\]\\s*/,'');item.appendChild(label);
-          const q=document.createElement('td');q.textContent=String(qty);const est=document.createElement('td');est.className='bb-purchase-estimate-cell';est.textContent=euro(estimate);
-          const stateCell=document.createElement('td'),select=document.createElement('select');select.className='bb-purchase-status';select.setAttribute('aria-label','Estado da compra de '+raw);
-          statuses.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;select.appendChild(o);});select.value=state;
-          select.addEventListener('change',()=>{const current=nameInput.value||'';nameInput.value=select.value==='replaced'?(current.startsWith(purchasePrefix)?current:purchasePrefix+current):current.replace(purchasePrefix,'');sourceRow.dataset.purchaseStatus=select.value;emitSave(nameInput);renderPurchases();renderDashboard();renderAnalysis();});stateCell.appendChild(select);
-          const paidCell=document.createElement('td'),input=document.createElement('input');input.type='number';input.min='0';input.step='0.01';input.placeholder='Por registar';input.value=actual===null?'':String(actual);input.className='bb-purchase-paid';input.setAttribute('aria-label','Valor efectivamente pago por '+raw);
-          input.addEventListener('change',()=>{const v=input.value.trim();if(v!==''&&(!Number.isFinite(Number(v))||Number(v)<0)){input.value=actual===null?'':String(actual);return;}sourceRow.dataset.actualPrice=v;emitSave(nameInput);renderPurchases();renderAnalysis();});paidCell.appendChild(input);tr.append(item,q,est,stateCell,paidCell);tbody.appendChild(tr);
+          const quantity=document.createElement('td');quantity.textContent=String(qty);
+          const estimateCell=document.createElement('td');estimateCell.className='bb-purchase-estimate-cell';estimateCell.textContent=euro(estimate);
+          const stateCell=document.createElement('td'),select=document.createElement('select');select.className='bb-purchase-status';select.setAttribute('aria-label','Estado da compra de '+raw);addStatusOptions(select);select.value=state;
+          select.addEventListener('change',()=>{
+            const current=nameInput.value||'';
+            nameInput.value=select.value==='replaced'?(current.startsWith(purchasePrefix)?current:purchasePrefix+current):current.replace(purchasePrefix,'');
+            sourceRow.dataset.purchaseStatus=select.value;emitSave(nameInput);renderPurchases();renderDashboard();renderAnalysis();
+          });
+          stateCell.appendChild(select);
+          const paidCell=document.createElement('td'),paidInput=document.createElement('input');paidInput.type='number';paidInput.min='0';paidInput.step='0.01';paidInput.placeholder='Por registar';paidInput.value=actual===null?'':String(actual);paidInput.className='bb-purchase-paid';
+          paidInput.addEventListener('change',()=>{
+            const value=paidInput.value.trim();
+            if(value!==''&&(!Number.isFinite(Number(value))||Number(value)<0)){paidInput.value=actual===null?'':String(actual);return;}
+            sourceRow.dataset.actualPrice=value;emitSave(nameInput);renderPurchases();renderAnalysis();
+          });
+          paidCell.appendChild(paidInput);tr.append(item,quantity,estimateCell,stateCell,paidCell);tbody.appendChild(tr);
         });
-        ct.textContent=euro(total);table.append(thead,tbody);wrap.appendChild(table);group.append(ch,wrap);body.appendChild(group);ch.addEventListener('click',()=>{const open=ch.getAttribute('aria-expanded')!=='true';ch.setAttribute('aria-expanded',String(open));wrap.hidden=!open;});
+        categoryTotal.textContent=euro(categorySum);table.append(thead,tbody);wrap.appendChild(table);group.append(categoryHead,wrap);body.appendChild(group);
+        categoryHead.addEventListener('click',()=>{const open=categoryHead.getAttribute('aria-expanded')!=='true';categoryHead.setAttribute('aria-expanded',String(open));wrap.hidden=!open;});
       });
-      head.addEventListener('click',()=>{const open=head.getAttribute('aria-expanded')!=='true';head.setAttribute('aria-expanded',String(open));body.hidden=!open;});room.append(head,body);roomList.appendChild(room);
+      head.addEventListener('click',()=>{const open=head.getAttribute('aria-expanded')!=='true';head.setAttribute('aria-expanded',String(open));body.hidden=!open;});
+      room.append(head,body);roomList.appendChild(room);
     });
     const categorySelect=$('#bb-purchase-work-category');
-    if(categorySelect){const current=categorySelect.value;categorySelect.innerHTML='';$$('.calc-table').forEach(t=>{const name=$('.cardhead h3',t.closest('.card'))?.textContent.trim()||'Obra',o=document.createElement('option');o.value=name;o.textContent=name;categorySelect.appendChild(o);});if(Array.from(categorySelect.options).some(o=>o.value===current))categorySelect.value=current;}
-    if(workList){workList.innerHTML='';
-      const budgetItem=document.createElement('article');budgetItem.className='bb-purchase-row bb-purchase-work-budget';
-      const budgetInfo=document.createElement('div');budgetInfo.className='bb-purchase-info';const budgetName=document.createElement('strong');budgetName.textContent='Orçamento das obras';const budgetMeta=document.createElement('small');budgetMeta.textContent='Orçamento global';budgetInfo.append(budgetName,budgetMeta);
-      const budgetControls=document.createElement('div');budgetControls.className='bb-purchase-controls';const budgetStatus=document.createElement('select');budgetStatus.className='bb-purchase-status';statuses.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;budgetStatus.appendChild(o);});budgetStatus.value=window.__bbPurchaseWorkBudget.status||'pending';budgetStatus.addEventListener('change',()=>{window.__bbPurchaseWorkBudget.status=budgetStatus.value;savePurchaseBudget();renderPurchases();});
-      const budgetEstimate=document.createElement('span');budgetEstimate.className='bb-purchase-estimate';budgetEstimate.textContent='Previsto: '+euro(Number(window.__bbPurchaseWorkBudget.estimate)||8000);
-      const budgetPaidWrap=document.createElement('label');budgetPaidWrap.className='bb-purchase-actual';budgetPaidWrap.textContent='Pago (€)';const budgetPaid=document.createElement('input');budgetPaid.type='number';budgetPaid.min='0';budgetPaid.step='0.01';budgetPaid.placeholder='Por registar';budgetPaid.value=window.__bbPurchaseWorkBudget.actualPrice||'';budgetPaid.addEventListener('change',()=>{const v=budgetPaid.value.trim();if(v!==''&&(!Number.isFinite(Number(v))||Number(v)<0)){budgetPaid.value=window.__bbPurchaseWorkBudget.actualPrice||'';return;}window.__bbPurchaseWorkBudget.actualPrice=v;savePurchaseBudget();renderPurchases();});budgetPaidWrap.appendChild(budgetPaid);budgetControls.append(budgetStatus,budgetEstimate,budgetPaidWrap);budgetItem.append(budgetInfo,budgetControls);workList.appendChild(budgetItem);
-      planned+=Number(window.__bbPurchaseWorkBudget.estimate)||8000;if(window.__bbPurchaseWorkBudget.actualPrice!=='')paid+=Number(window.__bbPurchaseWorkBudget.actualPrice)||0;if((window.__bbPurchaseWorkBudget.status||'pending')==='pending')pending+=Number(window.__bbPurchaseWorkBudget.estimate)||8000;
-      $('.calc-table tbody tr').forEach(row=>{const check=$('.item-check',row);if(!check)return;const label=Array.from(row.cells[0].childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ').trim()||row.cells[0].textContent.trim();if(!label)return;const category=$('.cardhead h3',row.closest('.card'))?.textContent.trim()||'Obra',estimate=Math.max(0,Number($('.val-input',row)?.value)||0),state=check.dataset.purchaseStatus||'pending',raw=check.dataset.actualPrice||'',actual=raw===''?null:Number(raw);planned+=estimate;if(actual!==null&&Number.isFinite(actual))paid+=actual;if(state==='pending')pending+=estimate;const item=document.createElement('article');item.className='bb-purchase-row';const info=document.createElement('div');info.className='bb-purchase-info';const name=document.createElement('strong');name.textContent=label;const meta=document.createElement('small');meta.textContent=category+' · Despesa da obra';info.append(name,meta);const controls=document.createElement('div');controls.className='bb-purchase-controls';const select=document.createElement('select');select.className='bb-purchase-status';statuses.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;select.appendChild(o);});select.value=state;select.addEventListener('change',()=>{check.dataset.purchaseStatus=select.value;check.dispatchEvent(new Event('change',{bubbles:true}));renderPurchases();});const estimateText=document.createElement('span');estimateText.className='bb-purchase-estimate';estimateText.textContent='Previsto: '+euro(estimate);const paidWrap=document.createElement('label');paidWrap.className='bb-purchase-actual';paidWrap.textContent='Pago (€)';const input=document.createElement('input');input.type='number';input.min='0';input.step='0.01';input.placeholder='Por registar';input.value=actual===null?'':String(actual);input.addEventListener('change',()=>{const v=input.value.trim();if(v!==''&&(!Number.isFinite(Number(v))||Number(v)<0)){input.value=actual===null?'':String(actual);return;}check.dataset.actualPrice=v;check.dispatchEvent(new Event('change',{bubbles:true}));renderPurchases();});paidWrap.appendChild(input);controls.append(select,estimateText,paidWrap);item.append(info,controls);workList.appendChild(item);});}
-    const set=(id,v)=>{const el=$('#'+id);if(el)el.textContent=euro(v);};set('bb-purchase-planned',planned);set('bb-purchase-paid',paid);set('bb-purchase-pending',pending);
-    if(!sourceRooms.length)roomList.innerHTML='<div class="bb-empty">Ainda não existem divisões ou artigos registados.</div>';
-    const workAdd=$('.bb-purchase-work .bb-purchase-add');if(workAdd)workAdd.hidden=!workList?.children.length&&!sourceRooms.length;
+    if(categorySelect){
+      const current=categorySelect.value;categorySelect.innerHTML='';
+      $$('.calc-table').forEach(table=>{
+        const name=$('.cardhead h3',table.closest('.card'))?.textContent.trim()||'Obra';
+        if(Array.from(categorySelect.options).some(option=>option.value===name))return;
+        const option=document.createElement('option');option.value=name;option.textContent=name;categorySelect.appendChild(option);
+      });
+      if(Array.from(categorySelect.options).some(option=>option.value===current))categorySelect.value=current;
+    }
+    const workBudget=window.__bbPurchaseWorkBudget||{estimate:8000,status:'pending',actualPrice:''};
+    const budgetEstimateValue=Number(workBudget.estimate)||8000;
+    const budgetItem=document.createElement('article');budgetItem.className='bb-purchase-row bb-purchase-work-budget';
+    const budgetInfo=document.createElement('div');budgetInfo.className='bb-purchase-info';
+    const budgetName=document.createElement('strong');budgetName.textContent='Orçamento das obras';
+    const budgetMeta=document.createElement('small');budgetMeta.textContent='Orçamento global';budgetInfo.append(budgetName,budgetMeta);
+    const budgetControls=document.createElement('div');budgetControls.className='bb-purchase-controls';
+    const budgetStatus=document.createElement('select');budgetStatus.className='bb-purchase-status';addStatusOptions(budgetStatus);budgetStatus.value=workBudget.status||'pending';
+    budgetStatus.addEventListener('change',()=>{workBudget.status=budgetStatus.value;savePurchaseBudget();renderPurchases();});
+    const budgetEstimate=document.createElement('span');budgetEstimate.className='bb-purchase-estimate';budgetEstimate.textContent='Previsto: '+euro(budgetEstimateValue);
+    const budgetPaidWrap=document.createElement('label');budgetPaidWrap.className='bb-purchase-actual';budgetPaidWrap.textContent='Pago (€)';
+    const budgetPaid=document.createElement('input');budgetPaid.type='number';budgetPaid.min='0';budgetPaid.step='0.01';budgetPaid.placeholder='Por registar';budgetPaid.value=workBudget.actualPrice||'';
+    budgetPaid.addEventListener('change',()=>{
+      const value=budgetPaid.value.trim();
+      if(value!==''&&(!Number.isFinite(Number(value))||Number(value)<0)){budgetPaid.value=workBudget.actualPrice||'';return;}
+      workBudget.actualPrice=value;savePurchaseBudget();renderPurchases();
+    });
+    budgetPaidWrap.appendChild(budgetPaid);budgetControls.append(budgetStatus,budgetEstimate,budgetPaidWrap);budgetItem.append(budgetInfo,budgetControls);workList.appendChild(budgetItem);
+    planned+=budgetEstimateValue;
+    if(workBudget.actualPrice!=='')paid+=Math.max(0,Number(workBudget.actualPrice)||0);
+    if((workBudget.status||'pending')==='pending')pending+=budgetEstimateValue;
+    const seenWorkRows=new Set();
+    $$('.calc-table tbody tr').forEach(row=>{
+      if(seenWorkRows.has(row)||row.classList.contains('bb-work-extra')&&row.dataset.bbPurchaseRendered==='1')return;
+      seenWorkRows.add(row);
+      const check=$('.item-check',row);if(!check)return;
+      const label=Array.from(row.cells[0].childNodes).filter(node=>node.nodeType===3).map(node=>node.textContent).join(' ').trim()||row.cells[0].textContent.trim();
+      if(!label)return;
+      const category=$('.cardhead h3',row.closest('.card'))?.textContent.trim()||'Obra';
+      const estimate=Math.max(0,Number($('.val-input',row)?.value)||0);
+      const state=check.dataset.purchaseStatus||'pending',raw=check.dataset.actualPrice||'',actual=raw===''?null:Number(raw);
+      planned+=estimate;if(actual!==null&&Number.isFinite(actual))paid+=actual;if(state==='pending')pending+=estimate;
+      const item=document.createElement('article');item.className='bb-purchase-row';
+      const info=document.createElement('div');info.className='bb-purchase-info';const name=document.createElement('strong');name.textContent=label;
+      const meta=document.createElement('small');meta.textContent=category+' · Despesa da obra';info.append(name,meta);
+      const controls=document.createElement('div');controls.className='bb-purchase-controls';
+      const select=document.createElement('select');select.className='bb-purchase-status';addStatusOptions(select);select.value=state;
+      select.addEventListener('change',()=>{check.dataset.purchaseStatus=select.value;check.dispatchEvent(new Event('change',{bubbles:true}));renderPurchases();});
+      const estimateText=document.createElement('span');estimateText.className='bb-purchase-estimate';estimateText.textContent='Previsto: '+euro(estimate);
+      const paidWrap=document.createElement('label');paidWrap.className='bb-purchase-actual';paidWrap.textContent='Pago (€)';
+      const input=document.createElement('input');input.type='number';input.min='0';input.step='0.01';input.placeholder='Por registar';input.value=actual===null?'':String(actual);
+      input.addEventListener('change',()=>{const value=input.value.trim();if(value!==''&&(!Number.isFinite(Number(value))||Number(value)<0)){input.value=actual===null?'':String(actual);return;}check.dataset.actualPrice=value;check.dispatchEvent(new Event('change',{bubbles:true}));renderPurchases();});
+      paidWrap.appendChild(input);controls.append(select,estimateText,paidWrap);item.append(info,controls);workList.appendChild(item);
+    });
+    const set=(id,value)=>{const element=$('#'+id);if(element)element.textContent=euro(value);};
+    set('bb-purchase-planned',planned);set('bb-purchase-paid',paid);set('bb-purchase-pending',pending);
+    if(!sourceRooms.length)roomList.innerHTML='<div class="bb-empty">Ainda não existem artigos registados.</div>';
+    const workAdd=$('.bb-purchase-work .bb-purchase-add');if(workAdd)workAdd.hidden=!workList.children.length&&!sourceRooms.length;
   }
+
   $('#bb-purchase-work-add')?.addEventListener('click',()=>{
     const category=$('#bb-purchase-work-category')?.value,name=($('#bb-purchase-work-name')?.value||'').trim();
     if(!category||!name){alert('Escolhe uma categoria e indica a despesa.');return;}
@@ -268,7 +362,8 @@
   });
   $('#furniture-rooms')?.addEventListener('change',refreshAll);
   document.addEventListener('input',event=>{if(event.target.matches('.val-input,.item-check'))refreshAll();});
-  document.addEventListener('change',event=>{if(event.target.matches('.item-check,.item-check-furn'))refreshAll();});
+  document.addEventListener('change',event=>{if(event.target.matches('.item-check,.item-check-furn'))refreshAll();if(event.target.matches('.furniture-name,.furniture-category,.furniture-qty,.furniture-price,.val-input'))renderPurchases();});
+  document.addEventListener('input',event=>{if(event.target.matches('.furniture-name,.furniture-category,.furniture-qty,.furniture-price,.val-input'))renderPurchases();});
   function moneyFromId(id){return parseEuro($('#'+id)?.textContent||'0');}
   function renderDashboard(){
     const work=moneyFromId('grand-total'),furn=moneyFromId('furniture-grand-total'),combined=moneyFromId('combined-grand-total');
