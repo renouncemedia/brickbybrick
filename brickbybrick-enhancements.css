@@ -479,7 +479,7 @@ input,select,textarea{accent-color:var(--bb-sage)}
 
 
 /* Tab Compras — vista própria, sem clonar controlos do orçamento */
-#purchases-panel .bb-purchase-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+#purchases-panel .bb-purchase-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
 #purchases-panel .bb-purchase-summary>div{background:#fff;border:1px solid #e3e9e4;border-radius:13px;padding:15px}
 #purchases-panel .bb-purchase-summary small{display:block;color:#718078;font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:750}
 #purchases-panel .bb-purchase-summary strong{display:block;margin-top:5px;font-size:clamp(19px,2.5vw,27px);color:#263f50;font-variant-numeric:tabular-nums}
@@ -516,7 +516,6 @@ input,select,textarea{accent-color:var(--bb-sage)}
 #purchases-panel .bb-purchase-actual input{width:115px;min-height:38px;border:1px solid #dfe6df;border-radius:8px;padding:6px 9px;text-align:right;font:inherit}
 @media(max-width:700px){
  #purchases-panel .bb-purchase-summary{grid-template-columns:1fr 1fr;gap:8px}
- #purchases-panel .bb-purchase-summary>div:last-child{grid-column:1/-1}
  #purchases-panel .bb-purchase-room-head{padding:14px}
  #purchases-panel .bb-purchase-room-body{padding:0 10px 12px}
  #purchases-panel .bb-purchase-row{align-items:flex-start;flex-direction:column;gap:10px}

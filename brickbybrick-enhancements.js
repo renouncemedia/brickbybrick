@@ -78,7 +78,7 @@
   nav?.appendChild(purchasesButton);
   const purchasesPanel=document.createElement('section');
   purchasesPanel.id='purchases-panel';purchasesPanel.className='tab-panel';purchasesPanel.hidden=true;
-  purchasesPanel.innerHTML='<div class="bb-page-head"><div><h2>Compras</h2><p>A mesma organização de Móveis por divisão, agora com estado da compra e valor efetivamente pago.</p></div></div><div class="bb-purchase-summary"><div><small>Total previsto</small><strong id="bb-purchase-planned">—</strong></div><div><small>Total pago</small><strong id="bb-purchase-paid">—</strong></div><div><small>Por comprar</small><strong id="bb-purchase-pending">—</strong></div></div><div class="bb-purchase-add"><strong>Adicionar artigo</strong><select id="bb-purchase-room" aria-label="Divisão"></select><input id="bb-purchase-new-name" type="text" placeholder="Nome do novo artigo"><button type="button" id="bb-purchase-add-button">Adicionar</button></div><div id="bb-purchase-rooms"></div><section class="bb-purchase-work"><div class="bb-page-head"><div><h3>Despesas da obra</h3><p>Materiais e custos adicionais que não pertencem aos móveis de uma divisão.</p></div></div><div class="bb-purchase-add"><strong>Adicionar despesa</strong><select id="bb-purchase-work-category" aria-label="Categoria da obra"></select><input id="bb-purchase-work-name" type="text" placeholder="Nova despesa ou material"><button type="button" id="bb-purchase-work-add">Adicionar</button></div><div id="bb-purchase-work-list"></div></section>';
+  purchasesPanel.innerHTML='<div class="bb-page-head"><div><h2>Compras</h2><p>A mesma organização de Móveis por divisão, agora com estado da compra e valor efetivamente pago.</p></div></div><div class="bb-purchase-summary"><div><small>Total previsto</small><strong id="bb-purchase-planned">—</strong></div><div><small>Total pago</small><strong id="bb-purchase-paid">—</strong></div><div><small>Por comprar</small><strong id="bb-purchase-pending">—</strong></div><div><small>Artigos comprados</small><strong id="bb-purchase-count">—</strong></div></div><div class="bb-purchase-add"><strong>Adicionar artigo</strong><select id="bb-purchase-room" aria-label="Divisão"></select><input id="bb-purchase-new-name" type="text" placeholder="Nome do novo artigo"><button type="button" id="bb-purchase-add-button">Adicionar</button></div><div id="bb-purchase-rooms"></div><section class="bb-purchase-work"><div class="bb-page-head"><div><h3>Despesas da obra</h3><p>Materiais e custos adicionais que não pertencem aos móveis de uma divisão.</p></div></div><div class="bb-purchase-add"><strong>Adicionar despesa</strong><select id="bb-purchase-work-category" aria-label="Categoria da obra"></select><input id="bb-purchase-work-name" type="text" placeholder="Nova despesa ou material"><button type="button" id="bb-purchase-work-add">Adicionar</button></div><div id="bb-purchase-work-list"></div></section>';
   nav?.insertAdjacentElement('afterend',purchasesPanel);
   purchasesButton.addEventListener('click',()=>activateTab('purchases-panel'));
   const purchasePrefix='[SUBSTITUÍDO] ';
@@ -165,8 +165,21 @@
       amount.addEventListener('change',()=>{if(check){check.dataset.actualPrice=amount.value.trim();check.dispatchEvent(new Event('change',{bubbles:true}));}renderPurchases();});
       controls.append(select,amount);card.append(info,controls);workList.appendChild(card);
     });
+    const selectedFurniture=purchaseRows().filter(({row})=>($('.item-check-furn',row)?.checked!==false)&&($('.furniture-name',row)?.value||'').trim());
+    const selectedFurnitureTotal=selectedFurniture.reduce((sum,{row})=>{
+      const mode=$('.purchase-mode',row)?.value||'complete';
+      const qty=Math.max(0,Number($('.furniture-qty',row)?.value)||0);
+      const componentTotal=$('.furniture-link-row',row).reduce((part,component)=>part+Math.max(0,Number($('.component-qty',component)?.value)||0)*Math.max(0,Number($('.component-price',component)?.value)||0),0);
+      return sum+(mode==='complete'?qty:1)*componentTotal;
+    },0);
+    const purchasedCount=selectedFurniture.filter(({row})=>(row.dataset.purchaseStatus||'pending')==='bought').length;
+    planned=currentWorkBudget()+selectedFurnitureTotal;
+    paid=purchaseRows().reduce((sum,{row})=>sum+Math.max(0,Number(row.dataset.actualPrice)||0),0)
+      +$('.calc-table .item-check').reduce((sum,check)=>sum+Math.max(0,Number(check.dataset.actualPrice)||0),0);
+    pending=planned-paid;
     const set=(id,value)=>{const element=$('#'+id);if(element)element.textContent=euro(value);};
     set('bb-purchase-planned',planned);set('bb-purchase-paid',paid);set('bb-purchase-pending',pending);
+    const countEl=$('#bb-purchase-count');if(countEl)countEl.textContent=purchasedCount+' de '+selectedFurniture.length;
     if(!roomList.children.length)roomList.innerHTML='<div class="bb-empty">Ainda não adicionaste móveis às Compras. Confirma um móvel através do botão ✓ na área Móveis por divisão.</div>';
     if(!workList.children.length)workList.innerHTML='<div class="bb-empty">Ainda não existem despesas adicionais registadas.</div>';
     requestAnimationFrame(()=>{if(Math.abs(window.scrollY-savedScrollY)>2)window.scrollTo({top:savedScrollY,left:window.scrollX,behavior:'instant'});});
