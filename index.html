@@ -828,6 +828,7 @@ document.addEventListener('DOMContentLoaded', () => {
     row.dataset.actualPrice = data.actualPrice || '';
     row.dataset.purchaseStatus = data.purchaseStatus || 'pending';
     row.dataset.purchaseConfirmed = data.purchaseConfirmed === true ? 'true' : 'false';
+    row.dataset.purchaseEstimate = data.purchaseEstimate == null ? '' : String(data.purchaseEstimate);
     const rowCategory = registerCategory(data.category || 'Móvel');
     let components = Array.isArray(data.links) && data.links.length ? data.links : (data.link ? [data.link] : []);
     components = components.map((component, index) => typeof component === 'string'
@@ -940,30 +941,69 @@ document.addEventListener('DOMContentLoaded', () => {
     row.classList.contains('is-done') ? setToggle(btn, true) : setToggle(btn, false);
     remove.parentNode.insertBefore(btn, remove);
   }
+  let activePurchaseRow = null;
+  let purchaseModal = null;
+  function getPurchaseModal() {
+    if (purchaseModal) return purchaseModal;
+    purchaseModal = document.createElement('div');
+    purchaseModal.className = 'bb-purchase-modal';
+    purchaseModal.hidden = true;
+    purchaseModal.innerHTML = '<div class="bb-purchase-modal-backdrop" data-close-purchase-modal></div><section class="bb-purchase-modal-card" role="dialog" aria-modal="true" aria-labelledby="bb-purchase-modal-title"><button type="button" class="bb-purchase-modal-close" aria-label="Fechar" data-close-purchase-modal>×</button><span class="bb-purchase-modal-eyebrow">Adicionar à lista</span><h3 id="bb-purchase-modal-title">Confirmar móvel</h3><p class="bb-purchase-modal-question">Confirma que este é o móvel que queres acompanhar na lista de Compras?</p><div class="bb-purchase-modal-item"><strong class="bb-purchase-modal-name"></strong><small class="bb-purchase-modal-room"></small><small class="bb-purchase-modal-category"></small></div><label class="bb-purchase-modal-label" for="bb-purchase-modal-amount">Valor previsto (€)</label><input id="bb-purchase-modal-amount" class="bb-purchase-modal-amount" type="number" min="0" step="0.01" inputmode="decimal" required><p class="bb-purchase-modal-error" role="alert" hidden>Introduz um valor válido, igual ou superior a zero.</p><div class="bb-purchase-modal-actions"><button type="button" class="secondary" data-close-purchase-modal>Cancelar</button><button type="button" class="bb-purchase-modal-confirm">Sim, adicionar às Compras</button></div></section>';
+    document.body.appendChild(purchaseModal);
+    purchaseModal.querySelectorAll('[data-close-purchase-modal]').forEach(control => control.addEventListener('click', closePurchaseModal));
+    purchaseModal.querySelector('.bb-purchase-modal-confirm').addEventListener('click', confirmPurchaseModal);
+    purchaseModal.addEventListener('keydown', event => { if (event.key === 'Escape') closePurchaseModal(); });
+    return purchaseModal;
+  }
+  function closePurchaseModal() {
+    if (purchaseModal) purchaseModal.hidden = true;
+    activePurchaseRow = null;
+  }
+  function confirmPurchaseModal() {
+    if (!activePurchaseRow) return;
+    const modal = getPurchaseModal();
+    const amountInput = modal.querySelector('#bb-purchase-modal-amount');
+    const error = modal.querySelector('.bb-purchase-modal-error');
+    const amount = Number(String(amountInput.value).replace(',', '.'));
+    if (amountInput.value.trim() === '' || !Number.isFinite(amount) || amount < 0) {
+      error.hidden = false;
+      amountInput.focus();
+      return;
+    }
+    error.hidden = true;
+    const row = activePurchaseRow;
+    row.dataset.purchaseConfirmed = 'true';
+    row.dataset.purchaseEstimate = amount.toFixed(2);
+    if (!row.dataset.purchaseStatus) row.dataset.purchaseStatus = 'pending';
+    const button = row.querySelector('.bb-confirm-purchase');
+    if (button) button.textContent = '✓ Nas compras';
+    const field = row.querySelector('.furniture-name');
+    if (field) field.dispatchEvent(new Event('input', { bubbles: true }));
+    closePurchaseModal();
+    if (typeof window.__bbRefreshPurchases === 'function') window.__bbRefreshPurchases();
+  }
   document.addEventListener('click', event => {
-    const button=event.target.closest('.bb-confirm-purchase');
-    if(!button)return;
-    const row=button.closest('tr');if(!row)return;
-    const name=row.querySelector('.furniture-name')?.value.trim()||'Artigo';
-    const components=Array.from(row.querySelectorAll('.furniture-link-row'));
-    const componentTotal=components.reduce((sum,c)=>sum+Math.max(0,Number(c.querySelector('.component-qty')?.value)||0)*Math.max(0,Number(c.querySelector('.component-price')?.value)||0),0);
-    const qty=Math.max(0,Number(row.querySelector('.furniture-qty')?.value)||0);
-    const mode=row.querySelector('.purchase-mode')?.value||'complete';
-    const suggested=(mode==='complete'?qty:1)*componentTotal;
-    const entered=window.prompt('Confirma o móvel: '+name+'\\nValor previsto (€):',suggested.toFixed(2).replace('.',','));
-    if(entered===null)return;
-    const normalized=entered.trim().replace(/\\s/g,'').replace(/\\.(?=\\d{3}(?:,|$))/g,'').replace(',','.');
-    const amount=Number(normalized);
-    if(!Number.isFinite(amount)||amount<0){alert('Introduz um valor válido.');return;}
-    const roomName=row.closest('.room-furniture')?.querySelector('.room-title')?.textContent.trim()||'';
-    if(!window.confirm('É este o móvel correto?\\n'+name+'\\nDivisão: '+roomName+'\\nValor: '+amount.toLocaleString('pt-PT',{style:'currency',currency:'EUR'})+'\\n\\nAdicionar às Compras?'))return;
-    row.dataset.purchaseConfirmed='true';
-    row.dataset.purchaseEstimate=amount.toFixed(2);
-    button.textContent='✓ Nas compras';
-    const field=row.querySelector('.furniture-name');
-    if(field)field.dispatchEvent(new Event('change',{bubbles:true}));
-    window.__bbEmitSave?.();
-    window.dispatchEvent(new CustomEvent('bb:furniture-updated'));
+    const button = event.target.closest('.bb-confirm-purchase');
+    if (!button) return;
+    const row = button.closest('tr');
+    if (!row) return;
+    activePurchaseRow = row;
+    const modal = getPurchaseModal();
+    const name = row.querySelector('.furniture-name')?.value.trim() || 'Artigo';
+    const roomName = row.closest('.room-furniture')?.querySelector('.room-title')?.textContent.trim() || 'Divisão';
+    const category = row.querySelector('.furniture-category')?.value || 'Móvel';
+    const components = Array.from(row.querySelectorAll('.furniture-link-row'));
+    const componentTotal = components.reduce((sum, component) => sum + Math.max(0, Number(component.querySelector('.component-qty')?.value) || 0) * Math.max(0, Number(component.querySelector('.component-price')?.value) || 0), 0);
+    const quantity = Math.max(0, Number(row.querySelector('.furniture-qty')?.value) || 0);
+    const mode = row.querySelector('.purchase-mode')?.value || 'complete';
+    const suggested = (mode === 'complete' ? quantity : 1) * componentTotal;
+    modal.querySelector('.bb-purchase-modal-name').textContent = name;
+    modal.querySelector('.bb-purchase-modal-room').textContent = 'Divisão: ' + roomName;
+    modal.querySelector('.bb-purchase-modal-category').textContent = 'Categoria: ' + category;
+    modal.querySelector('#bb-purchase-modal-amount').value = row.dataset.purchaseEstimate || suggested.toFixed(2);
+    modal.querySelector('.bb-purchase-modal-error').hidden = true;
+    modal.hidden = false;
+    modal.querySelector('#bb-purchase-modal-amount').focus();
   });
   function setToggle(btn, done) {
     btn.textContent = done ? '✎' : '✓';
@@ -1456,6 +1496,7 @@ document.getElementById('cancel-furniture-import')?.addEventListener('click',can
         actualPrice: row.dataset.actualPrice || '',
         purchaseStatus: row.dataset.purchaseStatus || 'pending',
         purchaseConfirmed: row.dataset.purchaseConfirmed === 'true',
+        purchaseEstimate: row.dataset.purchaseEstimate || '',
         category: row.querySelector('.furniture-category')?.value || 'Móvel',
         link: row.querySelector('.furniture-link')?.value || '',
         mode: row.querySelector('.purchase-mode')?.value || 'complete',
