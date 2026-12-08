@@ -549,3 +549,7 @@ input,select,textarea{accent-color:var(--bb-sage)}
 #purchases-panel .bb-purchase-delete{border:1px solid #e6caca;background:#fff5f5;color:#9b3030;border-radius:7px;padding:7px 9px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
 #purchases-panel .bb-purchase-delete:hover{background:#fbe7e7}
 @media(max-width:700px){#purchases-panel .bb-purchase-inline-controls{align-items:stretch}#purchases-panel .bb-purchase-delete{width:100%}}
+
+/* Botão para confirmar individualmente artigos de mobiliário para Compras */
+.bb-confirm-purchase{white-space:nowrap;font-size:12px;padding:6px 9px;border-radius:7px;margin-right:5px}
+.bb-confirm-purchase:not(:hover){background:#f2f6f2;color:#356b45;border-color:#cddfcf}
