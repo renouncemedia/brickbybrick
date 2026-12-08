@@ -141,11 +141,12 @@
         const components=$$('.furniture-link-row',sourceRow);
         const componentTotal=components.reduce((sum,component)=>sum+Math.max(0,Number($('.component-qty',component)?.value)||0)*Math.max(0,Number($('.component-price',component)?.value)||0),0);
         const estimate=(mode==='complete'?qty:1)*componentTotal;
+        const included=$('.item-check-furn',sourceRow)?.checked!==false;
         const status=sourceRow.dataset.purchaseStatus||'pending';
         let actual=sourceRow.dataset.actualPrice===''||sourceRow.dataset.actualPrice==null?null:Number(sourceRow.dataset.actualPrice);
-        planned+=estimate;
+        if(included)planned+=estimate;
         if(actual!==null&&Number.isFinite(actual))paid+=actual;
-        if(status==='pending')pending+=estimate;
+        if(included&&status==='pending')pending+=estimate;
         const cell=document.createElement('td');cell.className='bb-purchase-control-cell';
         const controls=document.createElement('div');controls.className='bb-purchase-inline-controls';
         const select=document.createElement('select');select.className='bb-purchase-status';select.setAttribute('aria-label','Estado da compra de '+(name?.value||'artigo'));addStatusOptions(select);select.value=status;
