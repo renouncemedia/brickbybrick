@@ -98,10 +98,7 @@
     const roomSelect=$('#bb-purchase-room');
     if(roomSelect){
       const current=roomSelect.value;roomSelect.replaceChildren();
-      sourceRooms.forEach(sourceRoom=>{
-        const title=$('.room-title',sourceRoom)?.textContent.trim()||'Divisão';
-        const option=document.createElement('option');option.value=title;option.textContent=title;roomSelect.appendChild(option);
-      });
+      sourceRooms.forEach(sourceRoom=>{const title=$('.room-title',sourceRoom)?.textContent.trim()||'Divisão';const option=document.createElement('option');option.value=title;option.textContent=title;roomSelect.appendChild(option);});
       if(Array.from(roomSelect.options).some(option=>option.value===current))roomSelect.value=current;
     }
     roomList.replaceChildren();workList.replaceChildren();
@@ -109,39 +106,23 @@
     const statuses=[['pending','Por comprar'],['bought','Comprado'],['replaced','Substituído']];
     const addStatusOptions=select=>statuses.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;select.appendChild(option);});
     sourceRooms.forEach(sourceRoom=>{
-      const sourceRows=$$('.furniture-table tbody tr',sourceRoom).filter(row=>($('.furniture-name',row)?.value||'').trim()&&row.dataset.purchaseConfirmed==='true');
-      if(!sourceRows.length)return;
+      const sourceRowsAll=$$('tbody tr',sourceRoom);
+      const confirmed=sourceRowsAll.map((sourceRow,index)=>({sourceRow,index})).filter(({sourceRow})=>($('.furniture-name',sourceRow)?.value||'').trim()&&sourceRow.dataset.purchaseConfirmed==='true');
+      if(!confirmed.length)return;
       const room=sourceRoom.cloneNode(true);
-      room.classList.add('collapsed');
-      room.querySelectorAll('.category-group').forEach(group=>{
-        group.classList.add('is-collapsed');
-        const table=$('.furniture-table',group);if(table)table.hidden=true;
-        const button=$('.category-header',group);if(button)button.setAttribute('aria-expanded','false');
-      });
+      const cloneRowsAll=$$('tbody tr',room);
+      // Associar sempre cada cópia à linha original antes de remover as não confirmadas.
+      const pairs=confirmed.map(({sourceRow,index})=>({sourceRow,cloneRow:cloneRowsAll[index]})).filter(pair=>pair.cloneRow);
+      const keep=new Set(pairs.map(pair=>pair.cloneRow));
+      cloneRowsAll.forEach(cloneRow=>{if(!keep.has(cloneRow))cloneRow.remove();});
+      room.querySelectorAll('.category-group').forEach(group=>{if(!$('tbody tr',group)){group.remove();return;}group.classList.add('is-collapsed');const table=$('.furniture-table',group);if(table)table.hidden=true;const button=$('.category-header',group);if(button)button.setAttribute('aria-expanded','false');});
+      room.classList.add('collapsed','bb-purchase-native-room');
       const roomTitle=$('.room-title',room);if(roomTitle)roomTitle.contentEditable='false';
-      const roomHead=$('.room-furniture-head',room);
-      roomHead?.addEventListener('click',()=>room.classList.toggle('collapsed'));
-      room.querySelectorAll('.category-header').forEach(button=>button.addEventListener('click',()=>{
-        const group=button.closest('.category-group');if(!group)return;
-        const collapsed=group.classList.toggle('is-collapsed');
-        const table=$('.furniture-table',group);if(table)table.hidden=collapsed;
-        button.setAttribute('aria-expanded',String(!collapsed));
-      }));
-      // A sala clonada contém todas as linhas originais: remover primeiro as que
-      // não foram confirmadas para Compras, em vez de apenas ignorá-las no loop.
-      $$('.furniture-table tbody tr',room).forEach(cloneRow=>{
-        const confirmed=($('.furniture-name',cloneRow)?.value||'').trim()&&cloneRow.dataset.purchaseConfirmed==='true';
-        if(!confirmed)cloneRow.remove();
-      });
-      room.querySelectorAll('.category-group').forEach(group=>{
-        if(!$('tbody tr',group).length)group.remove();
-      });
-      const cloneRows=$$('.furniture-table tbody tr',room);
-      cloneRows.forEach((cloneRow,index)=>{
-        const sourceRow=sourceRows[index];if(!sourceRow)return;
+      $('.room-furniture-head',room)?.addEventListener('click',()=>room.classList.toggle('collapsed'));
+      room.querySelectorAll('.category-header').forEach(button=>button.addEventListener('click',()=>{const group=button.closest('.category-group');if(!group)return;const collapsed=group.classList.toggle('is-collapsed');const table=$('.furniture-table',group);if(table)table.hidden=collapsed;button.setAttribute('aria-expanded',String(!collapsed));}));
+      pairs.forEach(({sourceRow,cloneRow})=>{
         cloneRow.classList.remove('is-done');
-        cloneRow.querySelectorAll('.view-val').forEach(node=>node.remove());
-        if(cloneRow.children[0])cloneRow.children[0].colSpan=1;
+        cloneRow.querySelectorAll('.view-val,.bb-photo-editor,.bb-incomplete').forEach(node=>node.remove());
         cloneRow.querySelectorAll('input,select,textarea').forEach(input=>input.disabled=true);
         cloneRow.querySelectorAll('.toggle-furniture,.remove-furniture,.bb-confirm-purchase,.add-product-link,.remove-product-link').forEach(button=>button.remove());
         const name=$('.furniture-name',sourceRow);
@@ -149,62 +130,46 @@
         const mode=$('.purchase-mode',sourceRow)?.value||'complete';
         const components=$$('.furniture-link-row',sourceRow);
         const componentTotal=components.reduce((sum,component)=>sum+Math.max(0,Number($('.component-qty',component)?.value)||0)*Math.max(0,Number($('.component-price',component)?.value)||0),0);
-        const estimate=Number.isFinite(Number(sourceRow.dataset.purchaseEstimate))&&sourceRow.dataset.purchaseEstimate!==''?Math.max(0,Number(sourceRow.dataset.purchaseEstimate)):(mode==='complete'?qty:1)*componentTotal;
+        const estimate=sourceRow.dataset.purchaseEstimate!==''&&sourceRow.dataset.purchaseEstimate!=null?Math.max(0,Number(sourceRow.dataset.purchaseEstimate)||0):(mode==='complete'?qty:1)*componentTotal;
         const included=$('.item-check-furn',sourceRow)?.checked!==false;
         const status=sourceRow.dataset.purchaseStatus||'pending';
-        let actual=sourceRow.dataset.actualPrice===''||sourceRow.dataset.actualPrice==null?null:Number(sourceRow.dataset.actualPrice);
+        const actualRaw=sourceRow.dataset.actualPrice;
+        const actual=actualRaw===''||actualRaw==null?null:Math.max(0,Number(actualRaw)||0);
         if(included)planned+=estimate;
-        if(actual!==null&&Number.isFinite(actual))paid+=actual;
+        if(actual!==null)paid+=actual;
         if(included&&status==='pending')pending+=estimate;
         const cell=document.createElement('td');cell.className='bb-purchase-control-cell';
         const controls=document.createElement('div');controls.className='bb-purchase-inline-controls';
         const select=document.createElement('select');select.className='bb-purchase-status';select.setAttribute('aria-label','Estado da compra de '+(name?.value||'artigo'));addStatusOptions(select);select.value=status;
         const amount=document.createElement('input');amount.type='number';amount.min='0';amount.step='0.01';amount.className='bb-purchase-paid';amount.setAttribute('aria-label','Valor pago por '+(name?.value||'artigo'));amount.placeholder='Valor pago';amount.value=actual===null?'':String(actual);
-        select.addEventListener('change',()=>{
-          sourceRow.dataset.purchaseStatus=select.value;
-          if(select.value==='bought'&&(!sourceRow.dataset.actualPrice||Number(sourceRow.dataset.actualPrice)<=0)){sourceRow.dataset.actualPrice=estimate.toFixed(2);amount.value=estimate.toFixed(2);}
-          if(select.value!=='bought'&&select.value!=='replaced'&&sourceRow.dataset.actualPrice===estimate.toFixed(2))sourceRow.dataset.actualPrice='';
-          emitSave(name);renderPurchases();
-        });
-        amount.addEventListener('change',()=>{
-          const value=amount.value.trim();
-          if(value!==''&&(!Number.isFinite(Number(value))||Number(value)<0)){amount.value=sourceRow.dataset.actualPrice||'';return;}
-          sourceRow.dataset.actualPrice=value;emitSave(name);renderPurchases();
-        });
-        const remove=document.createElement('button');remove.type='button';remove.className='bb-purchase-delete';remove.textContent='Eliminar';remove.setAttribute('aria-label','Eliminar '+(name?.value||'artigo'));
-        remove.addEventListener('click',()=>{
-          if(!confirm('Queres eliminar este artigo definitivamente?'))return;
-          const originalRemove=$('.remove-furniture',sourceRow);
-          if(originalRemove)originalRemove.click();
-          else {sourceRow.remove();emitSave(name);refreshAll();}
-        });
-        controls.append(select,amount,remove);cell.appendChild(controls);cloneRow.appendChild(cell);
+        select.addEventListener('change',()=>{sourceRow.dataset.purchaseStatus=select.value;if(select.value==='bought'&&(!sourceRow.dataset.actualPrice||Number(sourceRow.dataset.actualPrice)<=0)){sourceRow.dataset.actualPrice=estimate.toFixed(2);amount.value=estimate.toFixed(2);}if(select.value!=='bought'&&select.value!=='replaced'&&sourceRow.dataset.actualPrice===estimate.toFixed(2))sourceRow.dataset.actualPrice='';emitSave(name);renderPurchases();});
+        amount.addEventListener('change',()=>{const value=amount.value.trim();if(value!==''&&(!Number.isFinite(Number(value))||Number(value)<0)){amount.value=sourceRow.dataset.actualPrice||'';return;}sourceRow.dataset.actualPrice=value;emitSave(name);renderPurchases();});
+        controls.append(select,amount);cell.appendChild(controls);cloneRow.appendChild(cell);
       });
-      room.querySelectorAll('.furniture-table thead tr').forEach(header=>{
-        const th=document.createElement('th');th.textContent='Compra / Pago';header.appendChild(th);
-      });
-      room.classList.add('bb-purchase-native-room');
+      room.querySelectorAll('.furniture-table thead tr').forEach(header=>{const th=document.createElement('th');th.textContent='Compra / Pago';header.appendChild(th);});
       roomList.appendChild(room);
     });
-    const budget=window.__bbPurchaseWorkBudget||{estimate:8000,status:'pending',actualPrice:''};
-    const budgetValue=currentWorkBudget();
-    budget.estimate=budgetValue;
-    const budgetItem=document.createElement('article');budgetItem.className='bb-purchase-row bb-purchase-work-budget';
-    const budgetInfo=document.createElement('div');budgetInfo.className='bb-purchase-info';
-    const budgetName=document.createElement('strong');budgetName.textContent='Obras';
-    const budgetMeta=document.createElement('small');budgetMeta.textContent='Orçamento previsto';budgetInfo.append(budgetName,budgetMeta);
-    const budgetControls=document.createElement('div');budgetControls.className='bb-purchase-controls';
-    const budgetStatus=document.createElement('select');budgetStatus.className='bb-purchase-status';addStatusOptions(budgetStatus);budgetStatus.value=budget.status||'pending';
-    const budgetPaidWrap=document.createElement('label');budgetPaidWrap.className='bb-purchase-actual';budgetPaidWrap.textContent='Pago (€)';
-    const budgetPaid=document.createElement('input');budgetPaid.type='number';budgetPaid.min='0';budgetPaid.step='0.01';budgetPaid.placeholder='Por registar';budgetPaid.value=budget.actualPrice||'';
-    budgetStatus.addEventListener('change',()=>{budget.status=budgetStatus.value;if(budget.status==='bought'&&!budget.actualPrice){budget.actualPrice=String(budgetValue);budgetPaid.value=budget.actualPrice;}savePurchaseBudget();renderPurchases();});
-    budgetPaid.addEventListener('change',()=>{const value=budgetPaid.value.trim();if(value!==''&&(!Number.isFinite(Number(value))||Number(value)<0)){budgetPaid.value=budget.actualPrice||'';return;}budget.actualPrice=value;savePurchaseBudget();renderPurchases();});
-    budgetPaidWrap.appendChild(budgetPaid);budgetControls.append(budgetStatus,budgetPaidWrap);budgetItem.append(budgetInfo,budgetControls);workList.appendChild(budgetItem);
-    planned+=budgetValue;if(budget.actualPrice!=='')paid+=Math.max(0,Number(budget.actualPrice)||0);if((budget.status||'pending')==='pending')pending+=budgetValue;
+    // Só entram aqui despesas adicionais criadas explicitamente na área Compras.
+    $$('.calc-table tr.bb-work-extra').forEach(sourceRow=>{
+      const check=$('.item-check',sourceRow),valueInput=$('.val-input',sourceRow);
+      const name=Array.from(sourceRow.cells[0]?.childNodes||[]).filter(node=>node.nodeType===3).map(node=>node.textContent.trim()).join(' ').trim()||'Despesa da obra';
+      const estimate=check?.checked===false?0:Math.max(0,parseEuro(valueInput?.value||'0'));
+      const actualRaw=check?.dataset.actualPrice||'',actual=actualRaw===''?null:Math.max(0,Number(actualRaw)||0);
+      const status=check?.dataset.purchaseStatus||'pending';
+      planned+=estimate;if(actual!==null)paid+=actual;if(status==='pending')pending+=estimate;
+      const card=document.createElement('article');card.className='bb-purchase-row';
+      const info=document.createElement('div');info.className='bb-purchase-info';const title=document.createElement('strong');title.textContent=name;const meta=document.createElement('small');meta.textContent='Despesa adicional da obra · '+euro(estimate);info.append(title,meta);
+      const controls=document.createElement('div');controls.className='bb-purchase-controls';
+      const select=document.createElement('select');select.className='bb-purchase-status';addStatusOptions(select);select.value=status;
+      const amount=document.createElement('input');amount.type='number';amount.min='0';amount.step='0.01';amount.placeholder='Pago (€)';amount.value=actual===null?'':String(actual);
+      select.addEventListener('change',()=>{if(check){check.dataset.purchaseStatus=select.value;if(select.value==='bought'&&!check.dataset.actualPrice){check.dataset.actualPrice=String(estimate);amount.value=String(estimate);}check.dispatchEvent(new Event('change',{bubbles:true}));}renderPurchases();});
+      amount.addEventListener('change',()=>{if(check){check.dataset.actualPrice=amount.value.trim();check.dispatchEvent(new Event('change',{bubbles:true}));}renderPurchases();});
+      controls.append(select,amount);card.append(info,controls);workList.appendChild(card);
+    });
     const set=(id,value)=>{const element=$('#'+id);if(element)element.textContent=euro(value);};
     set('bb-purchase-planned',planned);set('bb-purchase-paid',paid);set('bb-purchase-pending',pending);
-    if(!sourceRooms.length)roomList.innerHTML='<div class="bb-empty">Ainda não existem artigos registados.</div>';
-    const workAdd=$('.bb-purchase-work .bb-purchase-add');if(workAdd)workAdd.hidden=true;
+    if(!roomList.children.length)roomList.innerHTML='<div class="bb-empty">Ainda não adicionaste móveis às Compras. Confirma um móvel através do botão ✓ na área Móveis por divisão.</div>';
+    if(!workList.children.length)workList.innerHTML='<div class="bb-empty">Ainda não existem despesas adicionais registadas.</div>';
     requestAnimationFrame(()=>{if(Math.abs(window.scrollY-savedScrollY)>2)window.scrollTo({top:savedScrollY,left:window.scrollX,behavior:'instant'});});
   }
 
