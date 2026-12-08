@@ -115,7 +115,7 @@
       const pairs=confirmed.map(({sourceRow,index})=>({sourceRow,cloneRow:cloneRowsAll[index]})).filter(pair=>pair.cloneRow);
       const keep=new Set(pairs.map(pair=>pair.cloneRow));
       cloneRowsAll.forEach(cloneRow=>{if(!keep.has(cloneRow))cloneRow.remove();});
-      room.querySelectorAll('.category-group').forEach(group=>{if(!$('tbody tr',group)){group.remove();return;}group.classList.add('is-collapsed');const table=$('.furniture-table',group);if(table)table.hidden=true;const button=$('.category-header',group);if(button)button.setAttribute('aria-expanded','false');});
+      room.querySelectorAll('.category-group').forEach(group=>{if(!$('tbody tr',group).length){group.remove();return;}group.classList.add('is-collapsed');const table=$('.furniture-table',group);if(table)table.hidden=true;const button=$('.category-header',group);if(button)button.setAttribute('aria-expanded','false');});
       room.classList.add('collapsed','bb-purchase-native-room');
       const roomTitle=$('.room-title',room);if(roomTitle)roomTitle.contentEditable='false';
       $('.room-furniture-head',room)?.addEventListener('click',()=>room.classList.toggle('collapsed'));
