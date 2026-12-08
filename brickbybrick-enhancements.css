@@ -553,3 +553,24 @@ input,select,textarea{accent-color:var(--bb-sage)}
 /* Botão para confirmar individualmente artigos de mobiliário para Compras */
 .bb-confirm-purchase{white-space:nowrap;font-size:12px;padding:6px 9px;border-radius:7px;margin-right:5px}
 .bb-confirm-purchase:not(:hover){background:#f2f6f2;color:#356b45;border-color:#cddfcf}
+
+
+/* Janela integrada para confirmar artigos na lista de Compras */
+.bb-purchase-modal[hidden]{display:none!important}
+.bb-purchase-modal{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:18px}
+.bb-purchase-modal-backdrop{position:absolute;inset:0;background:rgba(22,35,42,.58);backdrop-filter:blur(3px)}
+.bb-purchase-modal-card{position:relative;width:min(460px,100%);padding:28px;background:#fff;border:1px solid #e3e9e4;border-radius:18px;box-shadow:0 24px 80px rgba(20,35,42,.28)}
+.bb-purchase-modal-card h3{margin:5px 0 7px;color:#263f50;font-size:23px;letter-spacing:-.035em}
+.bb-purchase-modal-eyebrow{font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#71877a}
+.bb-purchase-modal-question{margin:0 0 17px;color:#718078;font-size:13px}
+.bb-purchase-modal-close{position:absolute;right:14px;top:12px;background:transparent;color:#7a8580;font-size:25px;padding:3px 8px}
+.bb-purchase-modal-item{display:flex;flex-direction:column;gap:4px;padding:13px 15px;margin-bottom:18px;background:#f5f8f5;border:1px solid #e6ece6;border-radius:11px}
+.bb-purchase-modal-item strong{font-size:15px;color:#293f48}
+.bb-purchase-modal-item small{font-size:11px;color:#78857e}
+.bb-purchase-modal-label{display:block;margin-bottom:6px;font-size:12px;font-weight:750;color:#52665e}
+.bb-purchase-modal-amount{width:100%;min-height:48px;padding:10px 12px;border:1px solid #dfe6df;border-radius:9px;background:#fff;color:#263641;font:inherit;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.bb-purchase-modal-amount:focus{outline:2px solid #c3d4e5;border-color:#9db6cc}
+.bb-purchase-modal-error{margin:7px 0 0;color:#a33b3b;font-size:12px}
+.bb-purchase-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:22px;flex-wrap:wrap}
+.bb-purchase-modal-actions button{min-height:42px;border-radius:9px}
+@media(max-width:520px){.bb-purchase-modal-card{padding:23px 18px}.bb-purchase-modal-actions{flex-direction:column-reverse}.bb-purchase-modal-actions button{width:100%}}
