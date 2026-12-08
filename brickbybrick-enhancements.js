@@ -120,7 +120,7 @@
         const table=$('.furniture-table',group);if(table)table.hidden=collapsed;
         button.setAttribute('aria-expanded',String(!collapsed));
       }));
-      const cloneRows=$('.furniture-table tbody tr',room).filter(row=>($('.furniture-name',row)?.value||'').trim());
+      const cloneRows=$$('.furniture-table tbody tr',room).filter(row=>($('.furniture-name',row)?.value||'').trim());
       cloneRows.forEach((cloneRow,index)=>{
         const sourceRow=sourceRows[index];if(!sourceRow)return;
         cloneRow.classList.remove('is-done');
