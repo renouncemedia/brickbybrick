@@ -83,8 +83,15 @@
   purchasesButton.addEventListener('click',()=>activateTab('purchases-panel'));
   const purchasePrefix='[SUBSTITUÍDO] ';
   function purchaseRows(){return $$('#furniture-rooms .room-furniture').flatMap(room=>$$('tbody tr',room).map(row=>({room,row})));}
-  function savePurchaseBudget(){const trigger=$('.item-check');if(trigger)trigger.dispatchEvent(new Event('change',{bubbles:true}));}
+  function currentWorkBudget(){return Math.max(0,parseEuro($('#grand-total')?.textContent||'0'));}
+  function savePurchaseBudget(){
+    const budget=window.__bbPurchaseWorkBudget||{};
+    budget.estimate=currentWorkBudget();
+    window.__bbPurchaseWorkBudget=budget;
+    const trigger=$('.item-check');if(trigger)trigger.dispatchEvent(new Event('change',{bubbles:true}));
+  }
   function renderPurchases(){
+    const savedScrollY=window.scrollY;
     const roomList=$('#bb-purchase-rooms'),workList=$('#bb-purchase-work-list');
     if(!roomList||!workList)return;
     const sourceRooms=$$('#furniture-rooms .room-furniture');
@@ -154,7 +161,14 @@
           if(value!==''&&(!Number.isFinite(Number(value))||Number(value)<0)){amount.value=sourceRow.dataset.actualPrice||'';return;}
           sourceRow.dataset.actualPrice=value;emitSave(name);renderPurchases();
         });
-        controls.append(select,amount);cell.appendChild(controls);cloneRow.appendChild(cell);
+        const remove=document.createElement('button');remove.type='button';remove.className='bb-purchase-delete';remove.textContent='Eliminar';remove.setAttribute('aria-label','Eliminar '+(name?.value||'artigo'));
+        remove.addEventListener('click',()=>{
+          if(!confirm('Queres eliminar este artigo definitivamente?'))return;
+          const originalRemove=$('.remove-furniture',sourceRow);
+          if(originalRemove)originalRemove.click();
+          else {sourceRow.remove();emitSave(name);refreshAll();}
+        });
+        controls.append(select,amount,remove);cell.appendChild(controls);cloneRow.appendChild(cell);
       });
       room.querySelectorAll('.furniture-table thead tr').forEach(header=>{
         const th=document.createElement('th');th.textContent='Compra / Pago';header.appendChild(th);
@@ -163,7 +177,8 @@
       roomList.appendChild(room);
     });
     const budget=window.__bbPurchaseWorkBudget||{estimate:8000,status:'pending',actualPrice:''};
-    const budgetValue=Number(budget.estimate)||8000;
+    const budgetValue=currentWorkBudget();
+    budget.estimate=budgetValue;
     const budgetItem=document.createElement('article');budgetItem.className='bb-purchase-row bb-purchase-work-budget';
     const budgetInfo=document.createElement('div');budgetInfo.className='bb-purchase-info';
     const budgetName=document.createElement('strong');budgetName.textContent='Obras';
@@ -180,6 +195,7 @@
     set('bb-purchase-planned',planned);set('bb-purchase-paid',paid);set('bb-purchase-pending',pending);
     if(!sourceRooms.length)roomList.innerHTML='<div class="bb-empty">Ainda não existem artigos registados.</div>';
     const workAdd=$('.bb-purchase-work .bb-purchase-add');if(workAdd)workAdd.hidden=true;
+    requestAnimationFrame(()=>{if(Math.abs(window.scrollY-savedScrollY)>2)window.scrollTo({top:savedScrollY,left:window.scrollX,behavior:'instant'});});
   }
 
   $('#bb-purchase-work-add')?.addEventListener('click',()=>{
