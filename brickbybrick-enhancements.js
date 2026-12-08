@@ -169,13 +169,13 @@
     const selectedFurnitureTotal=selectedFurniture.reduce((sum,{row})=>{
       const mode=$('.purchase-mode',row)?.value||'complete';
       const qty=Math.max(0,Number($('.furniture-qty',row)?.value)||0);
-      const componentTotal=$( '.furniture-link-row',row).reduce((part,component)=>part+Math.max(0,Number($('.component-qty',component)?.value)||0)*Math.max(0,Number($('.component-price',component)?.value)||0),0);
+      const componentTotal=$$( '.furniture-link-row',row).reduce((part,component)=>part+Math.max(0,Number($('.component-qty',component)?.value)||0)*Math.max(0,Number($('.component-price',component)?.value)||0),0);
       return sum+(mode==='complete'?qty:1)*componentTotal;
     },0);
     const purchasedCount=selectedFurniture.filter(({row})=>(row.dataset.purchaseStatus||'pending')==='bought').length;
     planned=currentWorkBudget()+selectedFurnitureTotal;
     paid=purchaseRows().reduce((sum,{row})=>sum+Math.max(0,Number(row.dataset.actualPrice)||0),0)
-      +$( '.calc-table .item-check').reduce((sum,check)=>sum+Math.max(0,Number(check.dataset.actualPrice)||0),0);
+      +$$( '.calc-table .item-check').reduce((sum,check)=>sum+Math.max(0,Number(check.dataset.actualPrice)||0),0);
     pending=planned-paid;
     const set=(id,value)=>{const element=$('#'+id);if(element)element.textContent=euro(value);};
     set('bb-purchase-planned',planned);set('bb-purchase-paid',paid);set('bb-purchase-pending',pending);
@@ -351,14 +351,14 @@
   }
   function renderAnalysis(){
     const rooms=$$('#furniture-rooms .room-furniture').map(room=>({label:$('.room-title',room)?.textContent.trim()||'Divisão',value:parseEuro($('.room-total',room)?.textContent)})).sort((a,b)=>b.value-a.value);
-    const work=$( '.cards .card').map(card=>({label:$('.cardhead h3',card)?.textContent.trim()||'Trabalho',value:parseEuro($('.subtotal-val',card)?.textContent||'0')})).filter(item=>item.value>0).sort((a,b)=>b.value-a.value);
+    const work=$$( '.cards .card').map(card=>({label:$('.cardhead h3',card)?.textContent.trim()||'Trabalho',value:parseEuro($('.subtotal-val',card)?.textContent||'0')})).filter(item=>item.value>0).sort((a,b)=>b.value-a.value);
     chartRows('bb-analysis-rooms',rooms);chartRows('bb-analysis-work',work);
     const total=moneyFromId('combined-grand-total'),workTotal=moneyFromId('grand-total'),furnTotal=moneyFromId('furniture-grand-total');
     const allFurnitureRows=$$('#furniture-rooms tbody tr');
     const estimateRow=row=>{
       const qty=Math.max(0,Number($('.furniture-qty',row)?.value)||0);
       const mode=$('.purchase-mode',row)?.value||'complete';
-      const componentTotal=$( '.furniture-link-row',row).reduce((sum,component)=>sum+Math.max(0,Number($('.component-qty',component)?.value)||0)*Math.max(0,Number($('.component-price',component)?.value)||0),0);
+      const componentTotal=$$( '.furniture-link-row',row).reduce((sum,component)=>sum+Math.max(0,Number($('.component-qty',component)?.value)||0)*Math.max(0,Number($('.component-price',component)?.value)||0),0);
       return (mode==='complete'?qty:1)*componentTotal;
     };
     const purchasedValue=allFurnitureRows.filter(row=>(row.dataset.purchaseStatus||'pending')==='bought').reduce((sum,row)=>sum+estimateRow(row),0);
